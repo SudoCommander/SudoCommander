@@ -1,6 +1,6 @@
 # Copilot in SudoCommander
 
-**0.10.0 beta (116)** für Apple Silicon ab macOS 14. Mit **⌃⇧P** oder
+**0.10.2 beta** für Apple Silicon ab macOS 14. Mit **⌃⇧P** oder
 dem Sternsymbol öffnest du den Copiloten rechts neben den beiden Panels.
 Du kannst Befehle auf Deutsch und Englisch eingeben. Die Sprache der
 Bedienoberfläche spielt dafür keine Rolle.

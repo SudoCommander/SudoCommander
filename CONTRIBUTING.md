@@ -6,8 +6,8 @@ deliberately not sandboxed.
 
 ## How this repository is updated
 
-This repository receives one commit per published version. Development
-happens in a separate repository, and every release is exported from it. A
+This repository receives reviewed snapshots. Development
+happens in a separate repository, and each snapshot is exported from it. A
 pull request is therefore not merged with the merge button: an accepted change
 is applied in the development repository and arrives here with the next
 release commit, whose message names the contributor. Issues and pull requests
@@ -94,6 +94,14 @@ deselected in the dialog, and "All" never selects a folder replacement.
 | `ISSUES.md` | Known issues of the current release |
 | `CHANGELOG.md` | User-facing changes of each release |
 | `docs/adr/` | Architecture Decision Records |
+
+## Feedback in English or German
+
+Check [known limitations](ISSUES.md) and existing issues before starting
+a new thread. Choose [Report a bug](https://github.com/SudoCommander/SudoCommander/issues/new?template=bug.yml),
+[Suggest an improvement](https://github.com/SudoCommander/SudoCommander/issues/new?template=feature.yml)
+or [Ask a question](https://github.com/SudoCommander/SudoCommander/issues/new?template=question.yml).
+Use test data. Redact personal details and both panes in screenshots.
 
 ## Reporting security issues
 

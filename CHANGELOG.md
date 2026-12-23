@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.2 beta — 2026-12-23
+
+- Use **Help** to report a bug, suggest an improvement or ask a question
+  in English or German. Review the form in your browser before submitting
+  it. Without GitHub access, choose **Copy Template**.
+- Find [known issues](ISSUES.md), the GitHub project and
+  [confidential reporting instructions](SECURITY.md#reporting-a-vulnerability)
+  directly from **Help**.
+- The window title and About panel now show the version and beta label
+  without the internal build number. Opening the bug form from the app
+  shares the displayed version and macOS version with GitHub.
+
 ## 0.10.0 beta (116) — 2026-12-23
 
 This first public beta runs on Apple Silicon Macs with macOS 14 Sonoma

@@ -442,6 +442,23 @@ final class OperationExclusivityTests: XCTestCase {
         return app
     }
 
+    func test_FeedbackBlocksPanelCommandsUntilDismissal() {
+        let model = app()
+        var invocations = 0
+        for topic in FeedbackTopic.allCases {
+            model.feedbackTopic = topic
+            XCTAssertTrue(model.panelCommandsDisabled)
+            XCTAssertTrue(model.commandsBlockedBySheet)
+            model.panelCommand { invocations += 1 }
+            model.startOnboarding()
+            XCTAssertNil(model.onboardingStepIndex)
+            model.feedbackTopic = nil
+        }
+        XCTAssertEqual(invocations, 0)
+        model.panelCommand { invocations += 1 }
+        XCTAssertEqual(invocations, 1)
+    }
+
     func test_ViewCommandsRespectTheTourButRemainAvailableWithASheet() async throws {
         let app = try await appWithCursor(on: "visible.txt")
         let hidden = app.showHidden

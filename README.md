@@ -19,7 +19,8 @@ Norton Commander, rebuilt with SwiftUI and AppKit.
 [Take the tour](#take-the-tour) ·
 [Copilot](#copilot) ·
 [All features](#features) ·
-[Keyboard shortcuts](#keyboard-shortcuts)
+[Keyboard shortcuts](#keyboard-shortcuts) ·
+[Feedback](#feedback)
 
 </div>
 
@@ -60,7 +61,7 @@ Despite its name, SudoCommander never asks for root privileges. It works with
 exactly the file access of your user account — see
 [Security and privacy](#security-and-privacy).
 
-> **0.10.0 beta (116)** · Try new workflows on copies of your files first.
+> **0.10.2 beta** · Try new workflows on copies of your files first.
 > A transfer can stop for an individual file if its source changes.
 > Check the reported results before retrying.
 > Read the [data safety notes](ISSUES.md#data-safety) before you start.
@@ -203,19 +204,23 @@ by pattern. `*` inverts the selection of files.
 
 ## Installation
 
-**[Download SudoCommander 0.10.0 beta (116)](https://github.com/SudoCommander/SudoCommander/releases/download/v0.10.0/SudoCommander.dmg)**
+**[Download SudoCommander 0.10.2 beta](https://github.com/SudoCommander/SudoCommander/releases/download/v0.10.2/SudoCommander.dmg)**
 for Apple Silicon Macs running macOS 14 Sonoma or later. Both the app and
 the disk image carry a Developer ID signature and an Apple notarization ticket.
 
 1. Compare the download's SHA-256 checksum with the
-   [release notes](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.0).
+   [release notes](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.2).
 2. Open `SudoCommander.dmg`, drag **SudoCommander** to **Applications**
    and eject the disk image.
 3. Open the app from **Applications**. If macOS blocks it, leave your
    security settings in place and follow the [installation guide](INSTALLATION.md).
 
 The optional [update check](#security-and-privacy) compares version numbers
-at launch. Two builds of the same version count as the same update.
+at launch. While the repository is private, download links require access
+and the app cannot discover new releases automatically. For a private test
+you can also use the verified disk image supplied by the organizer.
+To check your installed version, open **SudoCommander → About
+SudoCommander**.
 
 ## Features
 
@@ -563,6 +568,27 @@ metadata and concurrency limits.
   exports and batch renames, work on copies in an APFS folder if the
   volume cannot prevent overwriting an existing file during a rename.
   See [known issues](ISSUES.md) for details.
+
+## Feedback
+
+Use the [GitHub forms](https://github.com/SudoCommander/SudoCommander/issues/new/choose)
+to report a bug, suggest an improvement or ask a question in English or German.
+Check [known issues](ISSUES.md) first. Use sample files and remove personal
+information from screenshots, including the paths in both panes.
+
+Starting with **0.10.2 beta**, the **Help** menu also offers these forms.
+Opening the bug form in your browser passes the displayed app version and
+the macOS version to GitHub. Review the report before submitting it. If you
+do not have repository access, choose **Copy Template** and contact the
+person who gave you the app. [Report vulnerabilities privately](SECURITY.md#reporting-a-vulnerability).
+
+**Deutsch** · Ab **0.10.2 beta** findest du unter **Hilfe** die Einträge
+**Fehler melden**, **Verbesserung vorschlagen** und **Frage stellen**.
+Beim Öffnen des Fehlerformulars erhält GitHub die angezeigte App-Version
+und die macOS-Version. Du entscheidest im Browser, ob du die Meldung
+absendest. Ohne Zugriff auf das Repository kannst du **Vorlage kopieren**
+wählen und dich an die Person wenden, von der du die App erhalten hast.
+Melde [Sicherheitslücken vertraulich](SECURITY.md#sicherheitslücken-vertraulich-melden).
 
 ## Security and privacy
 

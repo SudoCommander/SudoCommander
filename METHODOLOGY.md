@@ -126,14 +126,16 @@ only for entries the user ticks; such entries start unticked.
 The app has used semantic versioning since 0.8.0. New features raise MINOR
 and fixes raise PATCH. The 0.9.0 build was signed with a Developer ID and
 notarized for internal testing. The fixes planned for 0.9.1 are included in
-0.10.0, the candidate for the first public beta. Keep the beta label until
+0.10.0. Keep the beta label until
 1.0.0, after acceptance on macOS 14, a few weeks of public testing without a
 serious bug report and a review of which limitations to fix or document.
 
 Set `MARKETING_VERSION` in the Xcode project. Increment the app target's
-`CURRENT_PROJECT_VERSION` by one for each new build. The About panel shows
-the release stage from `AppViewModel.releaseStage` and the build number,
-for example “0.10.0 beta (116)”. Leave the stage empty for a final release.
+`CURRENT_PROJECT_VERSION` by one for each new build. From 0.10.2 onward
+the build number stays in the bundle metadata. The title, About panel
+and feedback form use the marketing version and the release stage from
+`AppViewModel.releaseStage`, for example “0.10.2 beta”. Leave the stage
+empty for a final release.
 
 Keep the version numeric and use tags of the form `vX.Y.Z`. The update
 checker compares numeric version components, ignores the build number and

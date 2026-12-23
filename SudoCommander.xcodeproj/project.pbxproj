@@ -53,6 +53,7 @@
 		000000000000000000000081 /* FileTableCellViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000080 /* FileTableCellViews.swift */; };
 		000000000000000000000083 /* TextFileClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000082 /* TextFileClassifier.swift */; };
 		000000000000000000000085 /* UpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000084 /* UpdateChecker.swift */; };
+		B09698CE57EE3AC3810A52C1 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE502EFE356A79824BC0DA5 /* Feedback.swift */; };
 		000000000000000000000087 /* DirectoryComparator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000086 /* DirectoryComparator.swift */; };
 		00000000000000000000008F /* SearchQueryParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000008E /* SearchQueryParser.swift */; };
 		0000000000000000000000A1 /* RemoteLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A2 /* RemoteLocation.swift */; };
@@ -111,6 +112,7 @@
 		0000000000000000000006F7 /* PatternSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000006F6 /* PatternSelectionTests.swift */; };
 		000000000000000000000209 /* DirectoryListerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000208 /* DirectoryListerTests.swift */; };
 		00000000000000000000020B /* UpdateCheckerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000020A /* UpdateCheckerTests.swift */; };
+		EA9C60D24ABC1284E855C2A3 /* FeedbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE67B2677D538B706B5315D6 /* FeedbackTests.swift */; };
 		00000000000000000000020D /* PathBreadcrumbTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000020C /* PathBreadcrumbTests.swift */; };
 		00000000000000000000020F /* DirectoryComparatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000020E /* DirectoryComparatorTests.swift */; };
 		000000000000000000000211 /* SearchQueryParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000210 /* SearchQueryParserTests.swift */; };
@@ -291,6 +293,7 @@
 		000000000000000000000080 /* FileTableCellViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTableCellViews.swift; sourceTree = "<group>"; };
 		000000000000000000000082 /* TextFileClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFileClassifier.swift; sourceTree = "<group>"; };
 		000000000000000000000084 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
+		3AE502EFE356A79824BC0DA5 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		000000000000000000000086 /* DirectoryComparator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryComparator.swift; sourceTree = "<group>"; };
 		00000000000000000000008E /* SearchQueryParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQueryParser.swift; sourceTree = "<group>"; };
 		0000000000000000000000A2 /* RemoteLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLocation.swift; sourceTree = "<group>"; };
@@ -349,6 +352,7 @@
 		0000000000000000000006F6 /* PatternSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternSelectionTests.swift; sourceTree = "<group>"; };
 		000000000000000000000208 /* DirectoryListerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryListerTests.swift; sourceTree = "<group>"; };
 		00000000000000000000020A /* UpdateCheckerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckerTests.swift; sourceTree = "<group>"; };
+		BE67B2677D538B706B5315D6 /* FeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackTests.swift; sourceTree = "<group>"; };
 		00000000000000000000020C /* PathBreadcrumbTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathBreadcrumbTests.swift; sourceTree = "<group>"; };
 		00000000000000000000020E /* DirectoryComparatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryComparatorTests.swift; sourceTree = "<group>"; };
 		000000000000000000000210 /* SearchQueryParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQueryParserTests.swift; sourceTree = "<group>"; };
@@ -632,6 +636,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				00000000000000000000007E /* SystemPlacesStore.swift */,
 				000000000000000000000082 /* TextFileClassifier.swift */,
 				000000000000000000000084 /* UpdateChecker.swift */,
+				3AE502EFE356A79824BC0DA5 /* Feedback.swift */,
 			);
 			path = SudoCommander;
 			sourceTree = "<group>";
@@ -721,6 +726,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				00000000000000000000F0EF /* POSIXFileSystemTests.swift */,
 				0000000000000000000000B2 /* RemoteAccessTests.swift */,
 				00000000000000000000020A /* UpdateCheckerTests.swift */,
+				BE67B2677D538B706B5315D6 /* FeedbackTests.swift */,
 				00000000000000000000020C /* PathBreadcrumbTests.swift */,
 				00000000000000000000020E /* DirectoryComparatorTests.swift */,
 				000000000000000000000505 /* DirectorySynchronizerTests.swift */,
@@ -900,6 +906,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				000000000000000000000081 /* FileTableCellViews.swift in Sources */,
 				000000000000000000000083 /* TextFileClassifier.swift in Sources */,
 				000000000000000000000085 /* UpdateChecker.swift in Sources */,
+				B09698CE57EE3AC3810A52C1 /* Feedback.swift in Sources */,
 				000000000000000000000087 /* DirectoryComparator.swift in Sources */,
 				000000000000000000000502 /* DirectorySynchronizer.swift in Sources */,
 				C5ABE7591B7F4F57B5F0A715 /* SyncItemRevision.swift in Sources */,
@@ -1045,6 +1052,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				00000000000000000000F0EE /* POSIXFileSystemTests.swift in Sources */,
 				0000000000000000000000B1 /* RemoteAccessTests.swift in Sources */,
 				00000000000000000000020B /* UpdateCheckerTests.swift in Sources */,
+				EA9C60D24ABC1284E855C2A3 /* FeedbackTests.swift in Sources */,
 				00000000000000000000020D /* PathBreadcrumbTests.swift in Sources */,
 				00000000000000000000020F /* DirectoryComparatorTests.swift in Sources */,
 				000000000000000000000506 /* DirectorySynchronizerTests.swift in Sources */,
@@ -1206,7 +1214,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				CODE_SIGN_ENTITLEMENTS = SudoCommander/SudoCommander.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 116;
+				CURRENT_PROJECT_VERSION = 117;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1218,7 +1226,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.10.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.sudocommander.SudoCommander;
 				PRODUCT_NAME = SudoCommander;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1233,7 +1241,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				CODE_SIGN_ENTITLEMENTS = SudoCommander/SudoCommander.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 116;
+				CURRENT_PROJECT_VERSION = 117;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1245,7 +1253,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.10.2;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.sudocommander.SudoCommander;
 				PRODUCT_NAME = SudoCommander;
 				SWIFT_EMIT_LOC_STRINGS = YES;

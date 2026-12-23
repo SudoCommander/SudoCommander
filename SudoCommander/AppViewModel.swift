@@ -105,6 +105,7 @@ final class AppViewModel: ObservableObject {
     }
 
     @Published var showHelp = false
+    @Published var feedbackTopic: FeedbackTopic?
     /// Counter that "Go to Folder …" (⇧⌘G) increments to open the title-bar path editor.
     @Published var pathEditRequest = 0
     /// Test seam for prompt sheets: (title, message, default value) → the text, or `nil` for Cancel.
@@ -194,13 +195,8 @@ final class AppViewModel: ObservableObject {
         return false
     }
 
-    /// Version label of the window title, e.g. "v0.8.6 beta (57)".
-    ///
-    /// The build number tells apart builds that share a version. A
-    /// final release shows the plain version.
-    var versionLabel: String {
-        Self.versionLabel(displayVersion: Self.displayVersion, build: Self.buildNumber, stage: Self.releaseStage)
-    }
+    /// Version label of the window title, e.g. "v0.10.2 beta".
+    var versionLabel: String { "v\(Self.displayVersion)" }
 
     let left: PanelViewModel
     let right: PanelViewModel
@@ -449,16 +445,6 @@ final class AppViewModel: ObservableObject {
         dropTransientStatus()
     }
 
-    /// `CFBundleVersion`: the build number (`CURRENT_PROJECT_VERSION`, raised as METHODOLOGY.md §9 describes).
-    private static var buildNumber: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-    }
-
-    /// The window-title label; the build number appears only while a release stage is set.
-    nonisolated static func versionLabel(displayVersion: String, build: String, stage: String) -> String {
-        stage.isEmpty || build.isEmpty ? "v\(displayVersion)" : "v\(displayVersion) (\(build))"
-    }
-
     /// The marketing version (`CFBundleShortVersionString`), or "0.0.0" if it is missing or empty.
     private static var versionString: String {
         let info = Bundle.main.infoDictionary
@@ -480,9 +466,9 @@ final class AppViewModel: ObservableObject {
         stage.isEmpty ? version : "\(version) \(stage)"
     }
 
-    /// Options for the standard About panel: the version line carries the release stage.
+    /// An explicit empty build string keeps AppKit from appending `CFBundleVersion`.
     static var aboutPanelOptions: [NSApplication.AboutPanelOptionKey: Any] {
-        [.applicationVersion: displayVersion]
+        [.applicationVersion: displayVersion, .version: ""]
     }
 
     /// Shows the standard About panel with the release stage next to the version.

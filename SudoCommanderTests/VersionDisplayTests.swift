@@ -17,11 +17,7 @@ final class VersionDisplayTests: XCTestCase {
         XCTAssertEqual(AppViewModel.displayVersion("1.0.0", stage: ""), "1.0.0")
     }
 
-    func test_WindowTitleAndAboutPanel_ShowTheReleaseStage() throws {
-        let expected = "\(bundleVersion) \(AppViewModel.releaseStage)"
-        XCTAssertEqual(AppViewModel.displayVersion, expected)
-        XCTAssertEqual(AppViewModel.aboutPanelOptions[.applicationVersion] as? String, expected)
-
+    func test_WindowTitle_ShowsOnlyTheMarketingVersionAndStage() throws {
         let root = FileManager.default.temporaryDirectory
         let suite = "VersionDisplayTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -30,22 +26,21 @@ final class VersionDisplayTests: XCTestCase {
         let app = AppViewModel(
             testingLeft: PanelViewModel(side: .left, fallbackURL: root, showHidden: false, persistence: persistence),
             right: PanelViewModel(side: .right, fallbackURL: root, showHidden: false, persistence: persistence))
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-        XCTAssertFalse(build.isEmpty)
-        XCTAssertEqual(app.versionLabel, "v\(expected) (\(build))")
+        XCTAssertEqual(app.versionLabel, "v\(AppViewModel.displayVersion)")
     }
 
-    /// Beta builds that share a version are told apart by the build number in
-    /// the window title; a final release shows the plain version.
-    func test_VersionLabel_ShowsTheBuildNumberOnlyWithAStage() {
-        XCTAssertEqual(AppViewModel.versionLabel(displayVersion: "0.8.6 beta", build: "57", stage: "beta"), "v0.8.6 beta (57)")
-        XCTAssertEqual(AppViewModel.versionLabel(displayVersion: "1.0.0", build: "60", stage: ""), "v1.0.0")
-        XCTAssertEqual(AppViewModel.versionLabel(displayVersion: "0.9.0 beta", build: "", stage: "beta"), "v0.9.0 beta")
+    func test_AboutPanel_SuppressesAppKitsAutomaticBuildNumber() {
+        let expected = [bundleVersion, AppViewModel.releaseStage].filter { !$0.isEmpty }.joined(separator: " ")
+        XCTAssertEqual(AppViewModel.displayVersion, expected)
+        XCTAssertEqual(AppViewModel.aboutPanelOptions[.applicationVersion] as? String, expected)
+        XCTAssertEqual(AppViewModel.aboutPanelOptions[.version] as? String, "")
     }
 
     /// The update check compares tag and bundle version numerically; a stage
     /// suffix belongs in the display only (METHODOLOGY.md §9).
     func test_BundleVersion_StaysNumeric() {
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        XCTAssertNotNil(build.range(of: #"^[1-9]\d*$"#, options: .regularExpression))
         XCTAssertNotNil(bundleVersion.range(of: #"^\d+\.\d+\.\d+$"#, options: .regularExpression),
                         "CFBundleShortVersionString must stay numeric, got '\(bundleVersion)'")
     }

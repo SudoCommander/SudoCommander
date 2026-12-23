@@ -67,6 +67,9 @@ struct ContentView: View {
         .sheet(isPresented: $appModel.showHelp) {
             HelpView()
         }
+        .sheet(item: $appModel.feedbackTopic) { topic in
+            FeedbackSheet(topic: topic)
+        }
         .sheet(item: $appModel.sourceViewerRequest) { request in
             SourceCodeView(request: request)
         }

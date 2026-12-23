@@ -1,8 +1,9 @@
 # Known issues
 
-These limitations apply to **SudoCommander 0.10.0 beta (116)**. Try new
-workflows on copies of your files first. Report reproducible problems in
-[GitHub Issues](https://github.com/SudoCommander/SudoCommander/issues).
+These limitations apply to **SudoCommander 0.10.2 beta**. Try new workflows
+on copies of your files first. Report reproducible problems through
+**Help → Report a Bug** or the
+[GitHub bug form](https://github.com/SudoCommander/SudoCommander/issues/new?template=bug.yml).
 For security problems, follow [SECURITY.md](SECURITY.md). Leave private
 paths, account details and document contents out of public reports.
 

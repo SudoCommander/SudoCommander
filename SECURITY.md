@@ -5,19 +5,30 @@
 Please keep vulnerabilities out of public issues, discussions and pull
 requests. Use **[Report a vulnerability](https://github.com/SudoCommander/SudoCommander/security/advisories/new)**
 on the repository's **Security** tab when private reporting is available.
-If that option is missing, ask the maintainers for a private channel
-without disclosing the issue.
+While the repository is private, GitHub's private vulnerability form is
+unavailable. If the form is missing or inaccessible, ask the person who
+gave you the app for a confidential contact before sharing details.
 
-Include the app version and build, macOS version, steps to reproduce and
+Include the displayed app version, macOS version, steps to reproduce and
 possible impact. Use synthetic files. Omit credentials, browser sign-in
 links, personal paths and document contents. Check screenshots for account
 labels, tab names and both panes. We aim to reply within a week and
 agree on a disclosure date for confirmed issues.
 
+## Sicherheitslücken vertraulich melden
+
+Veröffentliche keine Sicherheitsdetails in Issues, Diskussionen oder Pull
+Requests. Nutze [Report a vulnerability](https://github.com/SudoCommander/SudoCommander/security/advisories/new),
+sobald das vertrauliche Formular im Bereich **Security** verfügbar ist.
+Solange das Repository privat ist oder das Formular fehlt, frage die
+Person, von der du die App erhalten hast, nach einem vertraulichen Kontakt.
+Nenne erst dort die angezeigte App-Version, die macOS-Version, die Schritte
+zum Nachstellen und die möglichen Folgen. Nutze Testdateien und entferne
+Zugangsdaten, persönliche Pfade und Dokumentinhalte aus allen Belegen.
+
 ## Supported versions
 
-Security fixes target the current beta line. This guide describes
-**0.10.0 beta (116)**. Check the [release notes](https://github.com/SudoCommander/SudoCommander/releases)
+Security fixes target the current beta line. Check the [release notes](https://github.com/SudoCommander/SudoCommander/releases)
 for the latest published version.
 
 ## Security properties of this app
@@ -166,6 +177,11 @@ generate network traffic.
   API. The `User-Agent` contains the app name and version. The app supplies
   no account or installation identifier for this check. The download
   button opens an HTTPS link on `github.com` or a subdomain in your browser.
+- **Feedback.** In **Help → Report a Bug**, choosing **Open GitHub Form**
+  includes the displayed app version and macOS version in the URL your
+  browser opens. The app adds no filenames, paths or logs. Review the
+  issue before you submit it. **Copy Template** puts the template on
+  your clipboard without opening GitHub.
 - **File servers.** SSH/SFTP uses the server you select. A saved server
   pane can reconnect on launch. Server panes refresh when the app
   becomes active. With connection sharing enabled, OpenSSH can keep

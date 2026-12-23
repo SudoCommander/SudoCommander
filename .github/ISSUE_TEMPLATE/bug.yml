@@ -1,0 +1,43 @@
+name: Report a bug / Fehler melden
+description: Help us reproduce a problem. / Hilf uns, einen Fehler nachzustellen.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or German. Use test data. Remove private paths, credentials and personal details from text and screenshots. [Report security issues privately](https://github.com/SudoCommander/SudoCommander/blob/main/SECURITY.md).
+
+        Schreib auf Deutsch oder Englisch. Verwende Testdaten. Entferne private Pfade, Zugangsdaten und persönliche Angaben aus Text und Screenshots. [Sicherheitslücken vertraulich melden](https://github.com/SudoCommander/SudoCommander/blob/main/SECURITY.md).
+  - type: input
+    id: app_version
+    attributes:
+      label: SudoCommander version / SudoCommander-Version
+      description: See the window title. / Siehe Fenstertitel.
+    validations:
+      required: true
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS version / macOS-Version
+      description: Apple menu → About This Mac / Apple-Menü → Über diesen Mac
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Schritte zum Nachstellen
+      description: Which actions led to the problem? / Welche Schritte führten zum Problem?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / Was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead? / Was ist stattdessen passiert?
+      description: Was there an error message? / Gab es eine Fehlermeldung?
+    validations:
+      required: true

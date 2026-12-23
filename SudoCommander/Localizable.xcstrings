@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Report a Bug": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Fehler melden"}}}
+    },
+    "Suggest an Improvement": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Verbesserung vorschlagen"}}}
+    },
+    "Ask a Question": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Frage stellen"}}}
+    },
+    "Known Issues": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Bekannte Probleme"}}}
+    },
+    "Report a Vulnerability": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Sicherheitslücke melden"}}}
+    },
+    "Steps to reproduce": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Schritte zum Nachstellen"}}}
+    },
+    "What did you expect?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Was hast du erwartet?"}}}
+    },
+    "What happened instead?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Was ist stattdessen passiert?"}}}
+    },
+    "What are you trying to do?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Was möchtest du erledigen?"}}}
+    },
+    "How could SudoCommander help?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Wie könnte SudoCommander helfen?"}}}
+    },
+    "What would you like to know?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Was möchtest du wissen?"}}}
+    },
+    "What have you tried?": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Was hast du schon versucht?"}}}
+    },
+    "Copy Template": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Vorlage kopieren"}}}
+    },
+    "Could not open GitHub in your browser.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "GitHub konnte im Browser nicht geöffnet werden."}}}
+    },
+    "Full List on GitHub": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Vollständige Liste auf GitHub"}}}
+    },
+    "Security Policy on GitHub": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Sicherheitsrichtlinie auf GitHub"}}}
+    },
+    "Open GitHub Form": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "GitHub-Formular öffnen"}}}
+    },
+    "Opening the form shares these two versions with GitHub.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Beim Öffnen des Formulars erhält GitHub diese beiden Versionsangaben."}}}
+    },
+    "Review before submitting. Issues may become public. Omit private data. Report security issues separately.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Prüfe die Meldung vor dem Absenden. Issues können öffentlich werden. Lass private Daten weg. Melde Sicherheitslücken separat."}}}
+    },
+    "No repository access? Copy the template, fill it in and send it to the person who gave you the app.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Kein Zugriff auf das Repository? Kopiere die Vorlage, fülle sie aus und sende sie an die Person, von der du die App erhalten hast."}}}
+    },
+    "Keep security details out of GitHub issues. Use “Report a vulnerability” on GitHub when private reporting is available.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Beschreibe Sicherheitslücken nie in GitHub-Issues. Nutze auf GitHub „Report a vulnerability“, wenn die vertrauliche Meldung verfügbar ist."}}}
+    },
+    "If the form is unavailable, ask whoever gave you the app for a confidential contact before sharing details.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Fehlt das Formular, frage die Person, von der du die App erhalten hast, vorab nach einem vertraulichen Kontakt."}}}
+    },
+    "Use test data. Never include passwords, keys or personal files.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Nutze Testdaten. Gib keine Passwörter, Schlüssel oder persönlichen Dateien weiter."}}}
+    },
+    "Before moving folders between volumes, stop other apps from writing to them. If in doubt, copy first and verify the result.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Beende Schreibzugriffe anderer Apps, bevor du Ordner zwischen Laufwerken verschiebst. Kopiere im Zweifel zuerst und prüfe das Ergebnis."}}}
+    },
+    "Some Copilot actions need overwrite protection. If an exFAT drive refuses the action, use an APFS folder.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Manche Copilot-Aktionen benötigen Schutz vor Überschreiben. Lehnt ein exFAT-Laufwerk die Aktion ab, verwende einen APFS-Ordner."}}}
+    },
+    "File operations have no general Undo. On servers and drives without Trash, deletion is permanent.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Dateiaktionen lassen sich nicht generell rückgängig machen. Auf Servern und Laufwerken ohne Papierkorb ist das Löschen endgültig."}}}
+    },
+    "You need repository access to see the full list while the project is private.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Solange das Projekt privat ist, brauchst du für die vollständige Liste Zugriff auf das Repository."}}}
+    },
+    "Template copied. Paste it into your message to fill it in.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Vorlage kopiert. Füge sie zum Ausfüllen in deine Nachricht ein."}}}
+    },
+    "Could not copy the template.": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Vorlage konnte nicht kopiert werden."}}}
+    },
+    "Open GitHub Project": {
+      "localizations": {"de": {"stringUnit": {"state": "translated", "value": "GitHub-Projekt öffnen"}}}
+    },
     "Stop Search": {
       "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Suche anhalten"}}}
     },

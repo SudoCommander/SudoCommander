@@ -229,6 +229,25 @@ struct AppCommands: Commands {
                 // Don't start the tour while a sheet is open (the overlay
                 // would sit behind it) or if it's already running.
                 .disabled(appModel.panelCommandsDisabled)
+            Divider()
+            Group {
+                ForEach(FeedbackTopic.allCases) { topic in
+                    Button { appModel.panelCommand { appModel.feedbackTopic = topic } } label: {
+                        Label(topic.title + "…", systemImage: topic.symbol)
+                    }
+                }
+                Divider()
+                Button {
+                    appModel.panelCommand {
+                        if !NSWorkspace.shared.open(FeedbackTopic.project) {
+                            appModel.statusMessage = String(localized: "Could not open GitHub in your browser.")
+                        }
+                    }
+                } label: {
+                    Label("Open GitHub Project", systemImage: "safari")
+                }
+            }
+            .disabled(appModel.panelCommandsDisabled)
         }
         CommandMenu("Language") {
             ForEach(AppLanguage.allCases) { language in

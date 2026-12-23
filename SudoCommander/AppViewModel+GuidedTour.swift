@@ -7,13 +7,14 @@ extension AppViewModel {
 
     // MARK: - Sheet guard
 
-    /// `true` while one of the app's own sheets is open: help, the source viewer or editor, the rich-document or PDF viewer, the inspector, Connect to Server or Synchronize.
+    /// `true` while one of the app's own sheets covers the panels.
     ///
     /// The tour must not start then: its overlay would sit behind the sheet,
     /// and the tour keys would not reach the `KeyEventCatcher`. The menu bar
     /// disables the tour item and the file and panel commands with it.
     var hasActiveModal: Bool {
         showHelp
+            || feedbackTopic != nil
             || sourceViewerRequest != nil
             || richDocViewerRequest != nil
             || pdfViewerRequest != nil

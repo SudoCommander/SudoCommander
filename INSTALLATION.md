@@ -1,19 +1,20 @@
 # Installing SudoCommander
 
-SudoCommander 0.10.0 beta requires **Apple Silicon** and **macOS 14
+SudoCommander 0.10.2 beta requires **Apple Silicon** and **macOS 14
 (Sonoma) or later**. The app runs natively on arm64. Intel Macs are
 unsupported. You can manage files and use local Copilot commands without
 an account.
 
-## Install a public release
+## Install the beta
 
-These steps apply when a public release is available. If you already
-have SudoCommander open, save changes, finish transfers and quit it first.
+If you already have SudoCommander open, save changes, finish transfers
+and quit it first.
 
-1. On the [official Releases page](https://github.com/SudoCommander/SudoCommander/releases),
-   choose the version you want. Download its `SudoCommander.dmg` asset.
-   Check the version and signing information in the release notes. The
-   source archives contain project files only.
+1. Use the disk image supplied by the test organizer or download
+   `SudoCommander.dmg` from the
+   [0.10.2 release page](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.2).
+   While the repository is private, the link requires access. The source
+   archives contain project files only.
 2. If the release lists a SHA-256 checksum, compare it with your download.
    For a file in Downloads, run `shasum -a 256 ~/Downloads/SudoCommander.dmg`
    in Terminal. Stop if the values differ.
@@ -21,7 +22,7 @@ have SudoCommander open, save changes, finish transfers and quit it first.
    and wait for the copy to finish. Eject the image in Finder.
 4. Open **SudoCommander** from Applications. If macOS asks whether to open
    the downloaded app, check its name and source before choosing **Open**.
-   Check the version and build number in **SudoCommander → About SudoCommander**.
+   Check that **SudoCommander → About SudoCommander** shows **0.10.2 beta**.
 
 **If macOS cannot verify the app or blocks it, stop.** Check the release
 notes, download source and [signature](SECURITY.md#signing-of-the-release-builds).
@@ -50,14 +51,15 @@ to switch to German. Finish active file operations and save edits first.
 
 By default the app checks GitHub at launch. The banner opens a download
 or release page in your browser. The check compares version numbers
-such as `0.10.0` and ignores the build number in parentheses. A missing
-banner can also mean the check was offline or the release was unavailable.
+such as `0.10.2` and ignores the internal build number. The check runs
+without GitHub credentials. A private repository, an offline Mac or
+an unavailable release can all prevent a banner from appearing.
 [Network connections](SECURITY.md#network-connections) explains how to
 disable the check.
 
 To update, save your work, let transfers finish and quit the app. Follow the
 installation steps above, replacing the copy in Applications. Check the
-build number again after opening it. Saved tabs and connections can carry
+version again after opening it. Saved tabs and connections can carry
 over to the replacement.
 
 ## Remove saved connections
