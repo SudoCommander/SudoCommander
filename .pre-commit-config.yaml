@@ -1,0 +1,43 @@
+# Pre-commit hooks (Swift_Professional_Template, adapted).
+# Installation:  just bootstrap   (or: brew install pre-commit && just hooks)
+# Manually:      just hooks-all
+#
+# Deliberately WITHOUT swift-format: see docs/adr/0002-no-swift-format-gate.md.
+# SwiftLint is this project's binding style gate.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      # Xcode writes pbxproj/xcstrings/xcscheme/plist in its own format —
+      # without this exclusion Xcode and the fixers would keep undoing each other.
+      - id: trailing-whitespace
+        exclude: \.(xcstrings|pbxproj|xcscheme|plist|xcworkspacedata)$
+      - id: end-of-file-fixer
+        exclude: \.(xcstrings|pbxproj|xcscheme|plist|xcworkspacedata)$
+      - id: check-yaml
+      # `check-json` recognizes JSON by the file extension. .swift-format and
+      # .xcstrings have no .json extension — hence named explicitly.
+      - id: check-json
+        files: '(^\.swift-format$|\.xcstrings$|\.json$)'
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=2000"]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: swiftlint
+        name: swiftlint
+        entry: swiftlint lint --quiet
+        language: system
+        types: [swift]
+        require_serial: false
+
+      # Uses the gitleaks installed via Homebrew (see scripts/bootstrap.sh)
+      # instead of a second copy built from source — otherwise the hook and
+      # `just security` would check with different versions.
+      - id: gitleaks
+        name: gitleaks (staged)
+        entry: gitleaks git --staged --no-banner --redact
+        language: system
+        pass_filenames: false

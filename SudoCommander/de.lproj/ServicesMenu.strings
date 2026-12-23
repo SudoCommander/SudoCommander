@@ -1,0 +1,2 @@
+/* Finder service title (NSServices NSMenuItem in Info.plist). */
+"Show in SudoCommander" = "In SudoCommander anzeigen";

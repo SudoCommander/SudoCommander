@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "SudoCommander opens Finder's Get Info window for the selected file when requested.";
+"NSDesktopFolderUsageDescription" = "SudoCommander needs access to the Desktop to display and manage files there.";
+"NSDocumentsFolderUsageDescription" = "SudoCommander needs access to Documents to display and manage files there.";
+"NSDownloadsFolderUsageDescription" = "SudoCommander needs access to Downloads to display and manage files there.";
+"NSNetworkVolumesUsageDescription" = "SudoCommander needs access to network volumes to display and manage their files.";
+"NSRemovableVolumesUsageDescription" = "SudoCommander needs access to removable volumes to display and manage their files.";

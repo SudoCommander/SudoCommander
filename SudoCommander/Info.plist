@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Own Info.plist only for keys that CANNOT be expressed via the simple
+	  INFOPLIST_KEY_* build settings (arrays of dicts).
+	  GENERATE_INFOPLIST_FILE stays YES — Xcode merges the generated standard
+	  keys (CFBundleIdentifier, MARKETING_VERSION etc.) into this file.
+	-->
+	<!--
+	  Without this key, system frameworks (LaunchServices etc.) deliver only
+	  ENGLISH strings. This mainly affects localizedTypeDescription (the
+	  "Kind" column): only with MixedLocalizations do the kind strings follow
+	  the system language, as in the Finder.
+	-->
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>io.github.sudocommander.tab-reorder</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.data</string></array>
+		</dict>
+	</array>
+	<!--
+	  "Get Info" in the context menu opens Finder's real Get Info window via
+	  an Apple event. macOS requires a purpose string for it (automation
+	  prompt "SudoCommander wants to control Finder").
+	  The usage strings below are fallbacks; en.lproj and de.lproj
+	  (InfoPlist.strings) provide the localized texts.
+	-->
+	<key>NSAppleEventsUsageDescription</key>
+	<string>SudoCommander opens Finder's Get Info window for the selected file when requested.</string>
+	<!-- TCC purpose strings for the locations a file manager intentionally opens. -->
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>SudoCommander needs access to the Desktop to display and manage files there.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>SudoCommander needs access to Documents to display and manage files there.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>SudoCommander needs access to Downloads to display and manage files there.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>SudoCommander needs access to network volumes to display and manage their files.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>SudoCommander needs access to removable volumes to display and manage their files.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<!-- Right-click in the Finder → Quick Actions/Services → this entry.
+			     The title is localized in de.lproj/ServicesMenu.strings and must
+			     match AppDelegate.finderServiceTitle. -->
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Show in SudoCommander</string>
+			</dict>
+			<!-- Calls FinderServiceProvider.showInSudoCommander(_:userData:error:). -->
+			<key>NSMessage</key>
+			<string>showInSudoCommander</string>
+			<key>NSPortName</key>
+			<string>SudoCommander</string>
+			<!-- Accepts file and folder URLs (public.file-url covers both). -->
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.file-url</string>
+				<string>NSFilenamesPboardType</string>
+			</array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+	</array>
+</dict>
+</plist>

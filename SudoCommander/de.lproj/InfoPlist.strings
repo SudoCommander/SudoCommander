@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "SudoCommander öffnet auf Wunsch das „Infos zu …“-Fenster des Finders für die ausgewählte Datei.";
+"NSDesktopFolderUsageDescription" = "SudoCommander benötigt Zugriff auf den Schreibtisch, um dort Dateien anzuzeigen und zu verwalten.";
+"NSDocumentsFolderUsageDescription" = "SudoCommander benötigt Zugriff auf Dokumente, um dort Dateien anzuzeigen und zu verwalten.";
+"NSDownloadsFolderUsageDescription" = "SudoCommander benötigt Zugriff auf Downloads, um dort Dateien anzuzeigen und zu verwalten.";
+"NSNetworkVolumesUsageDescription" = "SudoCommander benötigt Zugriff auf Netzlaufwerke, um deren Dateien anzuzeigen und zu verwalten.";
+"NSRemovableVolumesUsageDescription" = "SudoCommander benötigt Zugriff auf Wechseldatenträger, um deren Dateien anzuzeigen und zu verwalten.";

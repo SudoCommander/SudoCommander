@@ -1,0 +1,85 @@
+# SudoCommander SwiftLint configuration
+#
+# Project conventions:
+# - Coordinator/ViewModel classes intentionally hold a lot of state: type
+#   bodies warn above 600 lines; the error threshold is a ratchet (below).
+# - F-key (f3, f4, …) and up/down enum cases must keep their natural short
+#   names; the identifier-length rule is loosened accordingly.
+# - Long lines are tolerated up to 140 chars (e.g. SwiftUI modifier chains).
+
+excluded:
+  - .DerivedData
+  - .ReleaseDerivedData
+  - .DocCDerivedData
+  - .BuildDerivedData
+  - .tmp
+  - dist
+  - build
+  # Local tool folder (gitignored); it may hold other checkouts, which would
+  # be linted as part of this one.
+  - .claude
+
+identifier_name:
+  min_length:
+    warning: 2
+    error: 1
+  excluded:
+    - id
+
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+
+# RATCHET: the error thresholds sit at the CURRENT STATE of the largest
+# remaining files so that the check chain (just check) can honestly pass.
+# They may ONLY BE LOWERED — step by step towards 1000/800 with every
+# further split. The warning thresholds stay strict and keep
+# reminding on every lint run.
+# History: ADR 0008, ADR 0010, ADR 0015.
+type_body_length:
+  warning: 600
+  error: 896    # Ratchet — target 800
+
+file_length:
+  warning: 800
+  error: 1070   # Ratchet (code lines only, ADR 0015) — target 1000
+  ignore_comment_only_lines: true
+
+function_body_length:
+  warning: 80
+  error: 120
+
+cyclomatic_complexity:
+  warning: 15
+  error: 25
+
+function_parameter_count:
+  warning: 7
+  error: 10
+
+large_tuple:
+  warning: 3
+  error: 4
+
+# App code must not use the legacy FileHandle reads: on a read error (unplugged
+# drive, dropped SMB connection) they raise NSFileHandleOperationException, an
+# Objective-C exception no Swift `catch` stops — the app crashes. Use the
+# throwing read(upToCount:) / readToEnd(), for child-process pipes
+# FileHandle.readPipeToEnd(). `included` matches files directly in the app
+# folder only: the repository folder itself may be called "SudoCommander", and
+# the tests may keep the legacy calls. Comments may name the calls.
+custom_rules:
+  legacy_filehandle_read:
+    name: "Legacy FileHandle read"
+    regex: 'readData\(ofLength:|readDataToEndOfFile\(|\.availableData\b'
+    included: '/SudoCommander/[^/]+\.swift$'
+    excluded_match_kinds:
+      - comment
+      - comment.mark
+      - comment.url
+      - doccomment
+      - doccomment.field
+    message: "Use the throwing read(upToCount:) / readToEnd(): the legacy reads raise an Objective-C exception that no Swift catch stops."
+    severity: error

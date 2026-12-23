@@ -1,0 +1,13 @@
+# Dependabot — deliberately ONLY for GitHub Actions.
+# There is no SwiftPM stanza because the app has no external package
+# dependencies (docs/adr/0004-no-external-dependencies.md). The actions in
+# .github/workflows/ are therefore the only remaining supply-chain surface.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"

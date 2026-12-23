@@ -1,0 +1,41 @@
+# Build artifacts
+.DerivedData/
+.BuildDerivedData/
+.ReleaseDerivedData/
+.DocCDerivedData/
+.tmp/
+.module-cache/
+.home/
+dist/
+
+# Logs
+build*.log
+typecheck*.log
+
+# Xcode
+*.xcuserstate
+xcuserdata/
+
+# Claude Code
+.claude/
+
+# Local notes (not part of the repo)
+AGENTS.md
+issues.md
+# ISSUES.md (the known issues of the current release) is versioned — on case-insensitive
+# APFS the lowercase pattern above would match it too.
+!ISSUES.md
+HANDOFF.md
+
+# Local tools / generated docs (not part of the repo)
+.antigravitycli/
+doc_screenshots/
+
+# macOS
+.DS_Store
+default.profraw
+__pycache__/
+CURSOR_issues.md
+
+# Local archive of stale documents and artifacts (never committed)
+backup/

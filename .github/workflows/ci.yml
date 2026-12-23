@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      # Reduces os_log spam and keeps the xctest process from waiting
+      # for the activity tracing daemon.
+      OS_ACTIVITY_MODE: disable
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          swift --version
+          uname -m
+
+      - name: DerivedData cache
+        uses: actions/cache@v6
+        with:
+          path: .DerivedData
+          key: ${{ runner.os }}-derived-${{ hashFiles('SudoCommander.xcodeproj/project.pbxproj', 'SudoCommander/**/*.swift', 'SudoCommanderTests/**/*.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-derived-
+
+      - name: Install SwiftLint
+        run: |
+          if ! command -v swiftlint >/dev/null 2>&1; then
+            brew install swiftlint
+          fi
+
+      - name: Lint
+        # Not in --strict mode: the project allows warnings (notably line
+        # length 140–200), but errors fail the build.
+        run: swiftlint lint --reporter github-actions-logging
+
+      - name: Build (Debug)
+        timeout-minutes: 10
+        run: |
+          xcodebuild build \
+            -project SudoCommander.xcodeproj \
+            -scheme SudoCommander \
+            -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath .DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Tests
+        timeout-minutes: 10
+        run: |
+          xcodebuild test \
+            -project SudoCommander.xcodeproj \
+            -scheme SudoCommander \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath .DerivedData \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      # String catalog gate (ADR 0009): compiler-extracted keys vs. catalog.
+      # Fail-closed — needs the .stringsdata of the test build above.
+      - name: String catalog check
+        run: python3 scripts/catalog_check.py
+
+      - name: Release script regression tests
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      # DocC-Gate (ADR 0016): any DocC warning (broken symbol link, wrong
+      # parameter name, malformed markup) fails the build.
+      - name: DocC documentation check
+        timeout-minutes: 10
+        run: ./scripts/docc_check.sh .DerivedData
+
+  release-build:
+    name: Release Build Smoke (macOS)
+    runs-on: macos-15
+    timeout-minutes: 15
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Release build
+        run: |
+          ./build_release_app.sh || {
+            sed -n '1,240p' dist/build.log
+            exit 1
+          }
+          ./build_dmg.sh || {
+            sed -n '1,240p' dist/dmg-build.log
+            exit 1
+          }
+
+      - name: Verify release artifacts
+        run: |
+          APP=dist/SudoCommander.app
+          BINARY="$APP/Contents/MacOS/SudoCommander"
+          test -d "$APP"
+          test -f dist/SudoCommander.dmg
+          test "$(lipo -archs "$BINARY")" = arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")" = 14.0
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          hdiutil verify dist/SudoCommander.dmg
+          ! nm -a "$BINARY" 2>/dev/null | grep -q '__llvm_profile'
+          ! strings "$BINARY" | grep -Eq '__llvm_profile|LLVM_PROFILE_FILE|default\.profraw'
+          ! find "$APP" -name default.profraw -print -quit | grep -q .
+
+  security:
+    name: Security (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          # Same version as locally/pre-commit — otherwise CI and
+          # `just security` would check with different rule sets.
+          GITLEAKS_VERSION=8.30.1
+          curl -sSfL -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Secret scan
+        # Direct CLI call instead of gitleaks-action — avoids the artifact
+        # upload problem (artifact storage quota). Exit code 1 = leak found.
+        run: gitleaks detect --source . --verbose --no-banner --redact
