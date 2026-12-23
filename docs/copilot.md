@@ -1,575 +1,562 @@
 # Copilot in SudoCommander
 
-**0.10.2 beta** für Apple Silicon ab macOS 14. Mit **⌃⇧P** oder
-dem Sternsymbol öffnest du den Copiloten rechts neben den beiden Panels.
-Du kannst Befehle auf Deutsch und Englisch eingeben. Die Sprache der
-Bedienoberfläche spielt dafür keine Rolle.
+**SudoCommander 0.10.2 beta** · Apple Silicon · macOS 14 or later
 
-Der Copilot startet **Offline**. Für Dateibefehle brauchst du kein Konto.
-Die Taste unter dem Entwurf zeigt, was **⌘↩** auslöst. Prüfe die
-Beschriftung vor dem Absenden.
+Press **⌃⇧P** (Control-Shift-P) or click the sparkles icon to open Copilot
+to the right of both file panels. You can type commands in English or
+German regardless of the interface language.
 
-> **Verwende für die Beispiele Testdaten.** Erkennt der Copilot beim
-> Kopieren oder Verschieben eine ausgetauschte Quelle, meldet er den
-> betroffenen Eintrag. Bereits übertragene Dateien bleiben im Ziel.
-> Prüfe vor einem neuen Versuch beide Ordner und die Ergebnisanzeige.
-> Mehr dazu unter [Datensicherheit](../ISSUES.md#data-safety).
+Copilot starts **Offline**. You can [try a file command](#try-a-copy-without-an-account)
+without signing in. Check the button below the input field before you press
+**⌘↩** (Command-Return). Its label tells you what will happen.
 
-| Was du tun möchtest | Was ein Modell erhält |
+[All 28 local actions](#all-28-local-actions) · [Change folders](#change-folders) ·
+[Direct mode](#direct-mode) · [Connect a model](#ask-a-model-a-question) ·
+[Troubleshooting](#troubleshooting)
+
+> **Use test files for the examples.** If Copilot detects that a source
+> item was replaced during a copy or move, it identifies the affected
+> item. Files already transferred stay in the destination. Check both
+> folders and the operation result before trying again.
+> See [Data safety](../ISSUES.md#data-safety).
+
+| Task | What the model receives |
 |---|---|
-| [Dateien markieren](#eine-datei-nach-namen-markieren), [suchen](#mit-dem-copiloten-suchen), [kopieren](#markieren-und-kopieren-in-einem-auftrag) oder [packen](#dateien-mit-einem-befehl-als-zip-packen) | Bei einem erkannten lokalen Befehl nichts. |
-| [Eine Frage stellen](#eine-frage-an-ein-modell-stellen) | Deinen Text, die Sprache, die aktive Seite, die Anzahl der Markierungen und die verfügbaren Aktionen. |
-| [Ordner analysieren](#eine-ordnerliste-für-ein-modell-freigeben) | Bei lokaler Auswertung nichts. Beim Senden die Frage und eine Liste mit Namen und Dateieigenschaften. |
-| [Dokumente lesen](#dokumente-lesen-und-quellen-prüfen) | Beim lokalen Lesen nichts. Nach eigener Freigabe die Frage und ausgewählte Auszüge mit Dateinamen und Fundstellen. |
+| [Select](#select-a-file-by-name), [find](#find-files), [copy](#select-and-copy-in-one-command) or [zip files](#create-a-zip-in-one-command) | Nothing when Copilot recognizes a local command. |
+| [Ask a question](#ask-a-model-a-question) | Your message, language, active side, number of marked items and available actions. |
+| [Analyze a folder](#analyze-folders-locally) | Nothing during local analysis. If you [send the list](#share-a-folder-list-with-a-model), the model receives your question, filenames and file properties. |
+| [Read documents](#read-documents-and-check-sources) | Nothing while reading locally. With separate approval, the model receives your question and selected excerpts with filenames and source locations. |
 
-Ein unbekannter Befehl kann als Frage an das Modell gehen. Wähle
-**Offline**, wenn du das ausschließen möchtest. Die Einstellung lässt
-die Updateprüfung und Verbindungen zu Dateiservern unverändert.
+With a model connected, an unrecognized command can reach the model as a
+question. Choose **Offline** to prevent this. That setting leaves update
+checks and file server connections unchanged.
 
-## Eine Datei nach Namen markieren
+## Try a copy without an account
 
-Klicke ins Panel mit dem lokalen Ordner. Gib **markiere kapitel 6** ein.
-Wenn dort nur `Kapitel_06.md` passt, prüfe die Vorschau und drücke
-**⌘↩**. Die Datei wird zusätzlich markiert. `Kapitel_60.md` und ein
-Ordner namens `Kapitel 6` bleiben unberührt.
+1. Open two local test folders. Put two PNG files and one text file in
+   the left folder. Leave the right folder empty.
+2. Click the left panel and press **⌃⇧P**. Choose **Offline**. Click the
+   gear icon to open **Copilot Settings** and leave **Direct mode** off.
+   Drag the divider to the left of Copilot to adjust its width. In narrow
+   file panels, the search field moves below the navigation controls.
+3. Type `Copy all PNG files`. Look for **Local command**, a count of two
+   matches and an arrow pointing right. Hover over each folder name to
+   check its full path. Nothing has been copied yet.
+4. Press **⌘↩** and choose **Cancel** in the copy dialog. The right folder
+   should still be empty. Repeat the command and confirm the copy. Only
+   the two PNG files should appear on the right. When you see
+   **Copy started.**, check the status bar and the destination folder
+   to confirm that the operation finishes.
+5. Type the same command again, then switch panels. This invalidates the
+   preview. The next command uses the new direction.
 
-- Der Copilot erkennt auch **select chapter 6** für `Chapter-006.txt`
-  und **markiere den Lektoratsbericht** für `Lektoratsbericht.md`.
-  Großschreibung, Leerzeichen, Bindestriche, Unterstriche und führende
-  Nullen können abweichen. Ein exakter Name mit Endung hat Vorrang.
-- Passt auch `Kapitel-006.pdf`, wähle unter **Datei markieren…** genau
-  einen Treffer. Das gilt auch im Direktmodus. Für mehrere Treffer
-  verwende ein Muster wie `markiere Kapitel_*.md`.
-- Findet **markiere PDF** keinen passenden Namen, kann der Copilot
-  `PDF` als Endung lesen. Mit **markiere alle PDF-Dateien** wählst du
-  ausdrücklich nach Endung aus.
-- Die Namensauswahl prüft die sichtbaren Dateien der aktuellen Liste.
-  Bei fehlenden Treffern prüfe den Filter und den aktiven Tab. Auch dann
-  bleibt der erkannte Markierbefehl auf dem Mac.
+**Return** inserts a line break in the main input field. **Esc** returns
+focus to the panels. From the input field, **Tab** or **⇧Tab** switches
+to the opposite panel. **⌃⇧P** closes Copilot and clears the draft and
+conversation.
 
-## Lokal markieren, wenn im anderen Panel ein Netzlaufwerk geöffnet ist
+## Select a file by name
 
-Für **Markiere alle .zip Dateien** genügt ein lokaler Ordner im
-aktiven Panel. Im anderen Panel kann ein SMB-Ordner geöffnet
-sein oder gerade neu geladen werden. Drücke einmal **⌘↩**. Die passenden
-sichtbaren Dateien werden zusätzlich markiert. Bestehende Markierungen
-bleiben erhalten. Das funktioniert auch mit **Select all ZIP files**.
+Click the panel showing your local folder and type `Select chapter 6`.
+If the only match is `Chapter_06.md`, review the preview and press
+**⌘↩**. Copilot adds the file to your selection. It leaves `Chapter_60.md`
+and a folder called `Chapter 6` alone.
 
-Auch **Alles markieren**, **Auswahl aufheben** und **Auswahl umkehren**
-beziehen sich nur auf das aktive Panel. Beende dort zuerst eine Suche
-mit Unterordnern. Wenn du das aktive Panel wechselst, prüfe die Auswahl
-neu. Zum Kopieren, Verschieben und Packen per Copilot brauchst du
-weiterhin zwei lokale Ordner.
+- The same command can match `Chapter-006.txt`. You can also use
+  `Select the editorial report` for `Editorial Report.md`. Capitalization,
+  spaces, hyphens, underscores and leading zeros can differ. An exact
+  filename including its extension takes priority.
+- If `Chapter-006.pdf` also matches, choose one file from **Select File…**.
+  This applies even in Direct mode. To mark several files, use a pattern
+  such as `Select Chapter_*.md`.
+- If `Select PDF` finds no matching filename, Copilot can interpret
+  `PDF` as an extension. Use `Select all PDF files` to specify the
+  extension explicitly.
+- Copilot checks visible files in the current list. Check the filter
+  and the active tab if a file is missing. A recognized selection
+  command stays on your Mac even when there are no matches.
 
-## Ein erster Versuch ohne Konto
+### Select local files while the other panel shows a network share
 
-1. Öffne zwei lokale Wegwerfordner. Lege links zwei PNG-Dateien und eine
-   Textdatei bereit. Lass rechts den Zielordner leer.
-2. Klicke ins linke Panel und drücke **⌃⇧P**. Ziehe die Trennlinie
-   links vom Copiloten, um seine Breite anzupassen. In schmalen Dateipanels
-   steht die Suche unter der Navigation. Wähle **Offline** und lass den
-   **Direktmodus** im Zahnrad für diesen Versuch ausgeschaltet.
-3. Tippe **Bitte alle PNG kopieren**. Prüfe den Hinweis **Lokaler Befehl**,
-   die Trefferzahl 2 und den Pfeil von links nach rechts. Mit der Maus
-   über einem Ordnernamen siehst du den ganzen Pfad. Bis hierher wurde
-   nichts kopiert.
-4. Drücke im Eingabefeld **⌘↩** und wähle im Kopierdialog **Abbrechen**.
-   Rechts muss der Ordner leer bleiben. Wiederhole den Auftrag und bestätige
-   die Kopie. Nur die beiden PNG-Dateien sollen rechts erscheinen.
-   „Kopieren gestartet.“ meldet den Start. Prüfe den Abschluss in der
-   Statuszeile und im Zielordner.
-5. Gib noch einmal denselben Auftrag ein und wechsle dann das Panel.
-   Die bisherige Vorschau verliert ihre Gültigkeit. Ein neuer Auftrag
-   verwendet die neue Richtung.
+With a local folder active, type `Select all ZIP files` and press **⌘↩**.
+Copilot marks the matching visible files and preserves your existing
+marks. The other panel can show an SMB folder, even while it reloads.
 
-**↩** fügt im Gespräch einen Zeilenumbruch ein. **Esc** gibt den Fokus an die Panels
-zurück. **Tab** oder **⇧Tab** aus der Eingabe wechselt zur Gegenseite.
-**⌃⇧P** schließt den Copiloten und leert den Entwurf und den Verlauf.
+**Select All**, **Clear Selection** and **Invert File Selection** also
+apply only to the active panel. Close any search that includes subfolders
+in that panel first. Check the selection again if you switch panels.
+Copying, moving and creating ZIP archives with Copilot require two local
+folders.
 
-## Alle 28 lokalen Aktionen
+## All 28 local actions
 
-Über **…** in der Leiste erreichst du alle Aktionen ohne Konto.
-Die Beispiele zeigen den Ablauf mit ausgeschaltetem Direktmodus.
-Du kannst die Befehle auch auf Englisch eingeben.
+Open the **…** menu in the Copilot toolbar to browse the actions. All
+work without an account. The examples below assume Direct mode is off.
 
-| Eingabe | Wirkung nach Bestätigung |
+| Type this command | What happens when you confirm |
 |---|---|
-| Markiere alle PDF-Dateien. | Ergänzt die Auswahl um passende Dateien der aktuellen Liste. |
-| Alles markieren | Markiert die angezeigten normalen Dateien und Ordner. |
-| Auswahl aufheben | Entfernt die Markierungen. |
-| Auswahl umkehren | Kehrt die Auswahl der normalen Dateien um. |
-| Auswahl kopieren | Öffnet die Bestätigung für die markierten Einträge und das gegenüberliegende Ziel. |
-| Auswahl verschieben | Öffnet die Verschiebebestätigung. Zum Testen nur Wegwerfdaten verwenden. |
-| Lege den Ordner Rechnungen an. | Öffnet die Namenseingabe im aktiven Ordner mit dem Vorschlag „Rechnungen“. |
-| Mehrfach umbenennen | Zeigt alte und neue Namen der markierten Einträge zur Prüfung. |
-| Auswahl als ZIP packen | Fragt nach dem Archivnamen und legt das ZIP auf der Gegenseite an. |
-| Zeige den rechten Ordner auch links. | Öffnet links den rechts angezeigten Ordner. |
-| Zeige den linken Ordner auch rechts. | Öffnet rechts den links angezeigten Ordner. |
-| Vergleiche beide Ordner. | Vergleicht beide ungefilterten Listen und ersetzt die Auswahl durch die Unterschiede. |
-| Ordner synchronisieren | Öffnet den Abgleich beider ungefilterter Ordner. Prüfe Richtung und Änderungen im eigenen Dialog. |
-| Suche die readme.md Datei | Sucht nach genau diesem Dateinamen im aktiven Ordner und allen Unterordnern. |
-| Schnellfilter öffnen | Öffnet den leeren Filter für die aktuelle Liste. |
-| Zeige versteckte Dateien an. | Blendet versteckte Einträge in beiden Panels ein. |
-| Versteckte Dateien ausblenden | Blendet sie in beiden Panels wieder aus. |
-| Nach Name sortieren | Sortiert das aktive Panel nach dem angezeigten Namen. |
-| Nach Größe sortieren | Sortiert nach Größe. |
-| Nach Datum sortieren | Sortiert nach Änderungsdatum. |
-| Nach Typ sortieren | Verwendet die macOS-Spalte „Typ“. Mehrere Endungen können zum gleichen Typ gehören. |
-| Aktualisieren | Lädt das aktive Panel neu. |
-| Wechsle in den Ordner Versuch | Öffnet den Unterordner im aktiven Tab. |
-| Eine Ebene höher | Öffnet den übergeordneten Ordner. |
-| Zurück | Öffnet den vorherigen Ordner im Verlauf. |
-| Vorwärts | Geht im Verlauf wieder vorwärts. |
-| Aktuellen Tab duplizieren | Öffnet den aktuellen Ordner in einem neuen Tab. |
-| Seiten tauschen | Tauscht die beiden angezeigten Ordner. Andere Tabs und die Verläufe bleiben auf ihrer Seite. |
-
-Für **Kopieren**, **Verschieben**, **ZIP** und **Mehrfach umbenennen** der
-Auswahl brauchst du ausdrückliche Markierungen. Der Cursor allein reicht
-nicht. Bei „Kopiere die Markierung nach rechts“ muss die Quelle links
-aktiv sein. Verwende zwei lokale Ordner und beende zuerst eine laufende
-Suche in Unterordnern. Um eine abgeschlossene Suche zu ersetzen, kannst
-du einen neuen Suchauftrag im selben Panel bestätigen.
-
-**Kopiere den Ordner temp nach Test** funktioniert auch mit aktivem Ziel.
-Auf genau einer Seite muss der Ordner `Test` geöffnet sein. Auf der
-Gegenseite muss genau ein Unterordner `temp` in der Liste stehen.
-Der Auftrag umfasst seinen Inhalt. Bei einer Kopie nach Dateimuster gelten
-die aktuellen Filter, Unterordner werden dabei ausgelassen. Vorhandene
-andere Markierungen bestimmen diese beiden Aufträge nicht.
-Bei unklarer Zuordnung, Links oder einer geänderten Auswahl bricht die
-Prüfung ab. Für ein frei wählbares Ziel verwende F5 oder F6.
-
-## Den Ordner wechseln
-
-Gib im Copiloten einen Ordnernamen oder einen lokalen Pfad ein. Die
-Vorschau zeigt das Ziel. Mit **⌘↩** wechselst du im aktiven Tab dorthin.
-Das funktioniert in beiden Modi auch offline.
-
-| Deutsch | Englisch | Ziel |
-|---|---|---|
-| Wechsle in den Ordner Versuch | Enter folder Versuch | Unterordner `Versuch` |
-| Aus dem Ordner herauswechseln | Leave this folder | Eine Ebene höher, wie `cd ..` |
-| In Pfad „Versuch/März 2026“ wechseln | Go to "Versuch/März 2026" | Pfad ab dem aktuellen Ordner |
-| Wechsle zu ~/Downloads | Go to ~/Downloads | Downloads im eigenen Benutzerordner |
-| Wechsle in Pfad /Applications | Go to /Applications | Absoluter lokaler Pfad |
-| Zurück | Go back | Vorheriger Ordner im Verlauf |
-
-Unter **… → Navigation → Ordner öffnen** öffnest du den einzelnen markierten
-Ordner. Ohne Markierung gilt der Ordner unter dem Cursor. Der Eintrag
-`..` ist für **Eine Ebene höher** reserviert. Namen mit „und“ oder „and“
-setzt du in Anführungszeichen. Du kannst einen Pfad auch direkt eingeben,
-zum Beispiel `../Archiv`, oder `cd` voranstellen.
-
-Die hier gezeigten Befehle prüft der Mac lokal. Auch bei einem fehlenden
-Ziel sendet der Copilot diese Eingaben weder als Frage noch als Ordnerliste
-ans Modell. Das Modell darf keinen Zielpfad vorgeben. Verwende zwei lokale
-Panels außerhalb einer rekursiven Suche. Dateien, symbolische Links, Pakete
-und Serveradressen eignen sich nicht als Ziele.
-
-## Mit dem Copiloten suchen
-
-Öffne zwei lokale Ordner. Klicke ins gewünschte Panel und öffne den
-Copiloten mit **⌃⇧P**. Die folgenden Aufträge funktionieren auch offline.
-Prüfe in der Vorschau Suchbegriff, Ordner und Bereich. **⌘↩** startet
-die Suche. Die Treffer und ihre Anzahl erscheinen im aktiven Panel.
-
-Bei längeren Suchen in Unterordnern siehst du unter dem Suchfeld die
-Treffer und die bisherige Suchdauer. Beim Durchsuchen der Ordner zeigt
-das Panel außerdem den aktuellen Pfad und die Zahl der geprüften Einträge.
-Spotlight liefert nur Treffer. Mit **Suche anhalten** oder **Esc** im
-Suchpanel behältst du die bisherigen Treffer. Ein zweites **Esc** setzt
-die Suche zurück.
-
-Zum Ausprobieren lege links die Dateien `Plan.docx`, `Muster.docx.bak`,
-`README.md`, `Alt-README.md` und `README.md.bak` an. Erstelle einen
-leeren Ordner `Archiv.docx` und einen zweiten Ordner mit der Datei
-`Angebot.DOCX`. Für die Namenssuche genügen leere Dateien. Aktiviere das
-linke Panel und warte nach jedem Auftrag das Ende der Suche ab.
-
-1. `such nach allen .docx Dokumenten im aktuellen Ordner und den Unterordnern`
-   findet **Plan.docx** und **Angebot.DOCX**. Der Ordner **Archiv.docx**
-   und die Sicherung **Muster.docx.bak** bleiben außen vor.
-2. `suche die readme.md datei` findet genau **README.md**. Groß- und
-   Kleinschreibung sind egal. **Alt-README.md** und **README.md.bak**
-   haben andere Namen.
-3. `suche alle .docx Dateien nur im aktuellen Ordner` findet nur
-   **Plan.docx**. Das entspricht `Find all DOCX files in this folder only`.
-
-Ohne Angabe des Bereichs schließt die Suche Unterordner ein. Für Namen
-mit Leerzeichen verwende Anführungszeichen, etwa `Finde „Mein Plan.pdf“`.
-Für eine Punktdatei schreibe `Suche die Datei .gitignore` und blende
-versteckte Dateien ein. Die Sichtbarkeit im Panel gilt auch für die Suche.
-
-Das Suchfeld oben zeigt den aktiven Filter. `name:readme.md` sucht nach
-dem vollständigen Namen, `*.docx` nach der Endung und `kind:file` schließt
-Ordner aus. Du kannst den Filter im Feld ändern oder mit **×** löschen.
-Die Menüaktionen **Dateien suchen** und **Schnellfilter öffnen** öffnen
-weiterhin ein leeres Feld zur freien Eingabe. Bei einem Modellvorschlag
-musst du den Suchauftrag noch einmal bestätigen. Bei fehlendem Begriff
-fragt der Copilot nach.
-
-## Markieren und kopieren in einem Auftrag
-
-Öffne den Quellordner im aktiven Panel und das Ziel auf der Gegenseite.
-Gib **Markiere alle PDF-Dateien und kopiere sie** oder **Select all PDF
-files and copy them** ein und drücke einmal **⌘↩**. Der Mac führt den
-Befehl auch offline aus.
-
-Im Direktmodus startet die Kopie ohne weiteren
-Kopierdialog. Bei ausgeschaltetem Direktmodus bestätigst du den Auftrag
-im Kopierdialog. Bei Namenskonflikten entscheidest du in beiden Fällen.
-
-Beim Start markiert der Copilot die sichtbaren passenden Dateien und kopiert
-nur diese. Andere Markierungen bleiben erhalten. Filter gelten weiter,
-Unterordner werden ausgelassen. **Kopiere alle PDFs** kopiert dieselben
-Treffer und lässt die Markierungen unverändert.
-
-## Dateien mit einem Befehl als ZIP packen
-
-Öffne im aktiven Panel den Quellordner und im anderen Panel einen
-anderen lokalen Ordner als Ziel. Gib **Verpacke alle PNG-Dateien in ein
-ZIP-Paket** oder **Zip all PNG files** ein und drücke einmal **⌘↩**.
-Der Copilot erkennt auch **verpacke alle png files in ein zip paket**.
-Der Befehl funktioniert offline.
-
-Die Vorschau zeigt das Muster, die Trefferzahl und das Ziel. Der Copilot
-packt nur die passenden sichtbaren Dateien der aktuellen Liste in ein
-gemeinsames ZIP. Filter gelten weiter. Unterordner, Links und anderweitig
-markierte Dateien bleiben außen vor. Mit **Markiere alle PDF-Dateien und
-packe sie als ZIP** markierst du die Treffer zusätzlich beim Start.
-
-Im **Direktmodus** entsteht bei mehreren Treffern zum Beispiel
-`Bilder.zip` für den Quellordner `Bilder`, bei einem Treffer
-`Foto.png.zip` für `Foto.png`. Ist der Name belegt, stoppt der Auftrag.
-Bei ausgeschaltetem Direktmodus kannst du den Archivnamen vor dem
-Packen ändern oder abbrechen.
-
-## Direktmodus
-
-Schalte am Zahnrad **Direktmodus** ein. Der Blitz und **Direkt** zeigen
-den Zustand an. Die Einstellung gilt für diesen macOS-Benutzer und bleibt
-beim Wechsel des Modells und nach einem Neustart erhalten. Zum Zurücksetzen
-schalte sie am Zahnrad wieder aus. Nur fünf Aktionen verwenden den Modus.
-
-1. **Kopieren**. Leere den Entwurf, markiere links eine Datei und prüfe
-   das Ziel. **Jetzt kopieren →** startet die Kopie unmittelbar. Rechts
-   dreht sich der Pfeil um. Tippe alternativ **Kopiere die markierten Dateien**
-   und drücke einmal **⌘↩**. Die üblichen Rückfragen bei Namenskonflikten bleiben.
-2. **Verschieben** wartet auf deine Bestätigung in der Vorschau. Prüfe
-   die Richtung und die betroffenen Dateien. Danach entfällt der
-   zusätzliche Verschiebedialog.
-3. **Neuer Ordner**. Wähle die Aktion über **…**, gib einen einzelnen
-   sichtbaren Namen ein und bestätige im Namensfeld mit **↩**.
-4. **Nach Muster markieren**. Ändere das vorgeschlagene Muster in
-   `*.png`. Prüfe die Trefferzahl. **↩** ergänzt die Markierungen.
-5. **Auswahl als ZIP packen**. Prüfe vor dem Bestätigen den Namen auf
-   der Gegenseite. Aus `Bild.png` wird `Bild.png.zip`, bei mehreren
-   Einträgen bestimmt der Quellordner den Namen. Ein vorhandenes Archiv
-   blockiert den Auftrag. Wenn das Volume die sichere Ablage nicht
-   unterstützt, verwende den regulären Befehl **Komprimieren**.
-
-Ein Modellvorschlag wartet auch im Direktmodus auf deine Bestätigung.
-Ein Wechsel der Einstellung verwirft die vorliegende Vorschau.
-Der Direktmodus gibt weder Ordnerlisten noch Dokumente frei.
-
-## Mehrere Einträge umbenennen
-
-Auf exFAT können sich die Kennungen einer neu angelegten Datei je nach
-Abfrage unterscheiden. Kann der Copilot eine Datei nicht eindeutig
-zuordnen, lässt er sie bei der Ordneranalyse aus. Auch die Vorschau zum
-Umbenennen kann dann ausbleiben. Prüfe deshalb, ob die Liste alle
-gewünschten Dateien enthält.
-
-Für die Mehrfachumbenennung, mehrstufige Pläne und Berichtsexporte prüft
-der Copilot das Zielvolume. Kann es beim Umbenennen vorhandene Dateien
-nicht zuverlässig vor Überschreiben schützen, stoppt der Copilot vor der
-ersten Änderung. Wähle dann für den Bericht oder die Kopien einen
-APFS-Ordner. Benenne die Kopien dort um.
-
-Markiere zwei Testdateien und wähle **Mehrfach umbenennen**. Ergänze
-einen gemeinsamen Anfang oder Schluss, ersetze genauen Text oder nummeriere
-die Einträge in Listenreihenfolge. Prüfe die alten und neuen Namen in
-der Tabelle. Dateiendungen bleiben erhalten. Erst **Umbenennen** im
-eigenen Dialog startet die Änderung, auch im Direktmodus.
-
-Belegte oder doppelte Zielnamen blockieren die Änderung. Das kann auch
-für reine Änderungen der Großschreibung gelten. Bei einem Abbruch oder
-Fehler können schon umbenannte Dateien ihre neuen Namen behalten.
-Es gibt keine automatische Rücknahme. Prüfe die Liste anschließend.
-
-## Ordner lokal analysieren
-
-1. Öffne zwei getrennte lokale Testordner. Lege links zwei PDF-Dateien,
-   ein Bild mit der Endung `.jpg` und einen Unterordner mit einer weiteren
-   PDF-Datei bereit. Die Ordner `PDF` und `JPG` sollen noch frei sein.
-2. Aktiviere links den Quellordner. Öffne mit **⌃⇧P** den Copiloten.
-   Wähle **… → Ordner analysieren** oder tippe „Analysiere den Ordner“
-   und drücke **⌘↩**. Unter **Zahnrad → Ordneranalyse** gilt zunächst
-   **Jedes Mal fragen**.
-3. Wähle **Aktives Panel** und lass **Unterordner einbeziehen** aus.
-   **Liste prüfen** erfasst die oberste Ebene auf diesem Mac. Die weitere
-   PDF-Datei im Unterordner sollte fehlen. **Zusammenfassen** zeigt dir
-   Anzahl, Größen, Dateitypen und Beispiele. Bei zwei Panels erhältst du
-   eine getrennte Übersicht für jede Seite.
-4. Probiere **Bereich ändern**. **Markierte Einträge** verwendet deine
-   Markierungen. **Ein Ordner** verwendet einen einzelnen markierten
-   Ordner oder, ohne Markierung, den Ordner unter dem Cursor.
-   **Beide Panels** erfasst zwei verschiedene geöffnete Ordner.
-   **Aktives Panel** und **Beide Panels** beziehen auch Dateien ein,
-   die ein Schnellfilter ausblendet. Prüfe deshalb immer den Bereich.
-
-Die Liste enthält höchstens 250 Einträge und hat eine Grenze von 24.000
-Zeichen. Bei großen Verzeichnissen endet die Prüfung nach höchstens
-4.096 untersuchten Einträgen pro Seite. Achte auf die Hinweise zu
-Auslassungen und Kürzungen. Versteckte Dateien, Pakete, Links, typische
-Schlüsseldateien und als offline oder besonders geschützt erkennbare
-Einträge werden übersprungen. Der Copilot liest bei der Analyse keine
-Dokumentinhalte. Er kann deshalb beispielsweise den Passwortschutz
-innerhalb eines PDF nicht feststellen. Auch reguläre Dateinamen können
-vertraulich sein.
-
-## Änderungen zuerst prüfen
-
-Wähle mit aktivem linken Panel **Ordner nach Dateityp planen…**.
-Die Vorschau zeigt für das Beispiel zwei neue Ordner und drei
-Verschiebungen mit den vollständigen Pfaden. Die PDF-Datei im Unterordner
-bleibt an ihrem Platz. Beim ersten Versuch **Abbrechen** wählen und beide
-Panels kontrollieren. Danach den Plan erneut erstellen.
-
-Nur Dateien direkt im Quellordner werden nach Endung gruppiert. Jeder
-Typ braucht zwei Schritte. Sind mehr als zwölf Typen enthalten, grenze die
-Liste über **Markierte Einträge** ein. Ein schon vorhandener Zielordner
-blockiert den Plan. Für die tatsächliche Ausführung prüfst du alle Zeilen,
-setzt das Häkchen zur einmaligen Freigabe und klickst **Plan ausführen**.
-Das gilt auch bei aktivem Direktmodus.
-
-Ein Plan umfasst bis zu 24 Schritte und insgesamt 250 Änderungen
-einschließlich neuer Ordner. Er kann direkte Unterordner anlegen, Dateien
-kopieren, auf demselben Volume verschieben oder im bisherigen Ordner
-unter Beibehaltung der Endung umbenennen. Jede Quelldatei darf nur einmal
-vorkommen. Es gibt keine Überschreibung, Löschung oder Verschiebung ganzer
-Ordner. Für einen Plan über beide Seiten müssen die Ordner voneinander
-getrennt sein.
-
-Bei einer geänderten Liste oder einem Konflikt vor dem Start musst du die
-Vorschau erneuern. Bei Abbruch oder Fehler während der Ausführung bleiben
-bereits ausgeführte Änderungen bestehen. Der Bericht unterscheidet
-**Erledigt**, **Offen** und **Unklar**. Prüfe besonders die unklaren
-Pfade im Dateimanager, bevor du einen neuen Auftrag gibst.
-
-## Eine Frage an ein Modell stellen
-
-Wähle unter **Zahnrad → Anbieter** eine Verbindung. Prüfe vor dem
-Senden, an wen deine Frage geht. Die App merkt sich deine Wahl.
-
-- **ChatGPT** nutzt deinen ChatGPT-Tarif. Wähle **Mit ChatGPT fortfahren**
-  und prüfe Konto, Arbeitsbereich und Freigabe im Standardbrowser. Nach
-  der Rückkehr bestätige den Nutzungshinweis und wähle ein angebotenes
-  Modell. Im Kontomenü kannst du weitere Konten hinzufügen oder wechseln.
-- **API-Schlüssel** verwendet eine eigene Abrechnung. Prüfe die
-  HTTPS-Basisadresse. Sie endet vor `/chat/completions`. Wer diesen
-  Dienst betreibt, erhält auch den Schlüssel. Gib ihn nur ins geschützte
-  Feld ein und wähle **Verbindung sichern**.
-- **Lokales Modell** setzt einen laufenden, kompatiblen Dienst auf dem
-  eigenen Mac voraus, etwa unter `http://127.0.0.1:1234/v1`. Ein Schlüssel
-  ist optional. Prüfe, ob der gewählte Dienst Daten speichert oder
-  weiterleitet. Wähle **Verbindung sichern**.
-
-Der runde Pfeil lädt die Modellliste. Bei API und lokalem Dienst kannst du
-auch eine Modell-ID eintippen. Eine frei eingetippte ID wird nach der ersten
-erfolgreichen Anfrage dauerhaft gespeichert. Die Verbindung muss die
-erwartete strukturierte Antwort liefern. Es gibt keinen automatischen
-Wechsel zu einem anderen Dienst.
-
-### ChatGPT-Konto laden
-
-Wenn du den Copiloten mit gespeichertem Anbieter **ChatGPT** wieder
-öffnest, kannst du lokale Befehle ausführen, ohne das Konto aus dem
-Schlüsselbund zu laden. Steht unter deiner Frage **ChatGPT-Konto laden**,
-lädt **⌘↩** nur das Konto. Dein Entwurf bleibt erhalten. Prüfe anschließend
-Konto und Modell und sende die Frage gesondert ab.
-
-Ein aktiver Wechsel von einem anderen Anbieter zu ChatGPT lädt das Konto
-direkt. Bei einer API oder einem lokalen Dienst kann die App bereits beim
-Wiederöffnen den gespeicherten Schlüssel lesen. Auch die Prüfung oder
-Erneuerung einer Sitzung kann einen Schlüsselbunddialog auslösen. Gib das
-Schlüsselbundpasswort ausschließlich in einem vertrauenswürdigen Dialog
-von macOS ein. Bei der Anmeldung oder einem Kontowechsel kann dein
-Entwurf verloren gehen.
-
-### Eine Frage senden
-
-Probiere **Welche Taste öffnet den Kopierdialog in SudoCommander?** aus.
-Das Modell erhält bei einer gewöhnlichen Frage keine automatisch
-angehängten Dateinamen, Pfade, Inhalte oder früheren Nachrichten.
-Was du selbst eintippst, wird mitgesendet. Bereits übertragene Angaben
-lassen sich durch Abbrechen nicht zurückholen.
-
-Ein Modellvorschlag benötigt eine eigene Bestätigung. Entscheidend ist die
-lokale Vorschau. Prüfe das tatsächliche Ergebnis im Dateimanager. Der
-Verlauf umfasst höchstens 20 Nachrichten.
-
-### Abmelden und Schlüssel entfernen
-
-Der Mac speichert ChatGPT-Zugänge und API-Schlüssel im lokalen
-Schlüsselbund. Schließen und **Offline** lassen die Zugänge bestehen.
-
-- Wähle im Zahnrad das gewünschte ChatGPT-Konto und **Abmelden**.
-  Prüfe die Rückmeldung. Nach erfolgreicher lokaler Abmeldung kann der
-  Kontoname weiterhin erscheinen. Die Registrierung und andere Konten
-  bleiben erhalten. Falls der Widerruf beim Dienst unbestätigt bleibt,
-  prüfe den Zugriff in den ChatGPT-Einstellungen.
-- Für API und lokalen Dienst gilt **Schlüssel entfernen** jeweils für
-  den Anbieter und die Basisadresse. Um eine frühere Adresse auszuwählen,
-  trage sie erneut ein, lass das Schlüsselfeld leer und klicke auf
-  **Verbindung sichern**. Das leere Feld allein löscht keinen Schlüssel.
-  Beim Anbieter bleibt der Schlüssel gültig, bis du ihn dort widerrufst.
-
-## Eine Ordnerliste für ein Modell freigeben
-
-Öffne **Ordner analysieren**. Für einen Test mit beiden Panels kannst du
-„Erstelle rechts den Ordner Kursunterlagen und kopiere alle PDFs dorthin“
-eingeben. Wähle **Beide Panels**, prüfe die Liste, die Frage und den
-angezeigten Empfänger. **Liste einmal senden** überträgt die Frage und
-die gelisteten relativen Namen mit Nummern, Seiten, Typen, Größen,
-Änderungszeiten und Angaben zum Umfang der Liste. Die absoluten Pfade in
-der Vorschau und die Dateiinhalte werden nicht angehängt. Eine Antwort
-kann eine Erklärung, eine Rückfrage oder einen Plan ergeben. Alle
-vorgeschlagenen Änderungen müssen durch die lokale Prüfung und deine
-einmalige Freigabe.
-
-Unter **Zahnrad → Ordneranalyse** kannst du **Aktives Panel** oder
-**Beide Panels** als Standard festlegen. Das spart die erste Rückfrage.
-Die zusätzliche Einstellung **Listenprüfung bei getippten Ordneranfragen
-überspringen** ist anfangs aus. Ist sie aktiv, sendet **Liste senden**
-oder **⌘↩** bei einer erkannten Ordnerfrage die Liste der obersten
-Ebene direkt. Auch durch den Schnellfilter ausgeblendete Namen können
-enthalten sein. Die Eingabe allein sendet nichts.
-
-Der orange Hinweis zeigt den Bereich und den Empfänger. Die Freigabe
-gilt **auch für künftig geöffnete Ordner** mit demselben Bereich,
-Zugang und Modell. Zum Widerrufen schalte die Einstellung wieder aus
-oder wähle **Jedes Mal fragen**. **Ordner analysieren** über die Leiste
-und Rückfragen des Modells führen immer zur Listenprüfung.
-
-Eine gewöhnliche Frage kann bereits mit deinem eingegebenen Text beim
-Modell sein, wenn dieses um eine Liste bittet. Beginne bei vertraulichen
-Namen daher über **Ordner analysieren**. Prüfe die Namen auch bei einem
-lokalen Dienst.
-
-## Dokumente lesen und Quellen prüfen
-
-Für einen ersten Versuch reichen zwei erfundene Kursbeschreibungen als
-Textdateien. Ergänze eine Zeile „Interne Notiz“ in einer der Dateien.
-So kannst du sehen, ob deine Kürzung beim Versand erhalten bleibt.
-
-1. Öffne den Copiloten mit **⌃⇧P**. Wähle **Dokumente analysieren…**
-   über das Dokument mit Lupe oder das Menü **…**. In der normalen
-   Ordnerliste führt **Dokumente lesen…** zur gleichen Dateiauswahl.
-2. Wähle den Bereich. Lass **Unterordner einbeziehen** zunächst aus.
-   **Dateiliste anzeigen** prüft Namen und Dateieigenschaften. Es gelten
-   die Grenzen der [Ordneranalyse](#ordner-lokal-analysieren).
-3. Entferne Häkchen bei Dateien, die du nicht einlesen möchtest.
-   Bei mehr als 16 passenden Dateien wählst du selbst oder über
-   **Erste 16 auswählen**. Aktiviere bei Bedarf die lokale Texterkennung
-   für gescannte PDF-Seiten. Erst **Auswahl lokal lesen** liest Inhalte.
-4. Wähle links einen Auszug und markiere rechts „Interne Notiz“.
-   Drücke die Löschtaste. Das Original bleibt unverändert. **Original
-   wiederherstellen** setzt diesen Auszug zurück. Über das Häkchen
-   links schließt du ihn ganz aus. Prüfe auch die Dateinamen und
-   Fundstellen, etwa die Blattnamen einer Arbeitsmappe. Bei gleichen
-   Dateinamen hilft die Dateinummer aus der Liste.
-
-Bis hierher funktioniert alles **offline**. Für einen Bericht wähle vor
-dem Öffnen der Dokumentanalyse eine [Verbindung](#eine-frage-an-ein-modell-stellen)
-und ein Modell mit Unterstützung für strukturierte Antworten.
-
-5. Prüfe den Empfänger und deine Frage. Probiere etwa „Fasse jede
-   Schulung einzeln zusammen. Nenne Zielgruppe, Lernziele und
-   Voraussetzungen. Welche Angaben fehlen in den Unterlagen?“
-6. Setze **Einmalig freigeben** und klicke **Auszüge und Frage senden**.
-   Übertragen werden deine Frage und die angehakten Auszüge mit Nummer,
-   Dateiname, Fundstelle und dem angezeigten Text. Änderungen an Frage,
-   Auszügen, Auswahl oder Modell heben die Freigabe auf. Der Direktmodus
-   und die Freigabe für Ordnerlisten gelten hier nicht. Ein bereits
-   übermittelter Text lässt sich durch Abbrechen nicht zurückholen.
-   Der Dienst kann Daten trotz der Einstellung `store=false` aufbewahren.
-7. Klicke im Ergebnis auf **Quelle 1** oder die passende andere
-   Quellennummer. Rechts steht der tatsächlich übermittelte Text.
-   Prüfe, dass die entfernte Notiz fehlt. Die App prüft die Nummern
-   und verlangt für den ersten Bericht mindestens einen Verweis pro
-   gesendetem Dokument. Ob eine Quelle die Aussage inhaltlich stützt,
-   musst du selbst beurteilen.
-
-### Rückfragen und Bericht
-
-**Rückfrage stellen…** öffnet die zuletzt für dieses Ergebnis gesendeten
-Auszüge einschließlich deiner Kürzungen. Prüfe sie erneut. Eine Rückfrage
-wie „Für welche Schulungen brauche ich Excel-Vorkenntnisse?“ kann sich
-auf einzelne Unterlagen beziehen. Frühere Fragen und Antworten werden
-nicht mitgeschickt. Über **Deine Frage** wechselst du zwischen Ergebnissen.
-Nach dem Schließen des Fensters bleibt die Zusammenfassung mit Verweisen
-im temporären Gespräch. Das Schließen des Copiloten leert es.
-
-**Bericht speichern…** bietet Word, Excel und Markdown an. Wähle einen
-lokalen Ordner und einen freien Dateinamen. Frage, Ergebnis und Fundstellen
-stehen im Bericht. Die Auszüge werden nicht als Anhang beigefügt. Die
-Antwort selbst kann vertrauliche Aussagen aus den Unterlagen wiedergeben.
-Excel enthält eigene Blätter für Ergebnisse und Quellen.
-
-Speichere außerhalb der beiden geöffneten Verzeichnisse, wenn du noch
-Rückfragen stellen oder Dateien neu ordnen möchtest. Eine veränderte
-Liste kann eine neue Analyse erforderlich machen. Weitere Formate eines
-fertigen Berichts kannst du auch dann noch speichern.
-
-**Umbenennen planen…** übernimmt bei eindeutiger Zuordnung den Titel
-und behält die Dateiendung. **Sortieren planen…** schlägt neue
-Themenordner auf der jeweiligen Seite vor. Beides öffnet eine eigene
-[Änderungsvorschau](#änderungen-zuerst-prüfen). Prüfe die Zuordnung und
-alle Zielpfade. Erst die gesonderte Freigabe und Ausführung ändern Dateien.
-
-### Was die Vorschau erfassen kann
-
-- **PDF** liefert Seiten und bei Bedarf lokale Texterkennung für
-  Bildseiten. Maximal 200 Seiten und 30 OCR-Versuche pro PDF. Seiten mit
-  potenziell abdeckenden Anmerkungen werden übersprungen. Textschichten
-  können unsichtbaren Text enthalten. Verlasse dich bei vertraulichen
-  Inhalten nie allein auf eine optische Abdeckung.
-- **Word (.docx)** liefert Absätze, Überschriften und Tabellenzeilen.
-  Die Fundstelle nennt die Absatznummer einer Überschrift.
-- **Excel (.xlsx)** liefert Blätter, Zelladressen und gespeicherte Werte.
-  Formeln werden nicht berechnet. Ergebnisse können veraltet sein,
-  Datumsangaben und Zahlen als Rohwerte erscheinen.
-- **PowerPoint (.pptx)** liefert Folientext und Präsentationsnotizen.
-- **TXT, CSV, MD und Markdown** liefern Zeilenbereiche. Verwende UTF-8
-  oder UTF-16 mit Byte-Reihenfolgezeichen. Die Prüfung umfasst die
-  ersten 100.000 Zeichen.
-
-Kennwortgeschützte Dokumente, alte Office-Binärformate, Makroformate und
-Bildtext in Office-Dateien werden nicht unterstützt. Erkannte ausgeblendete
-Elemente werden ausgelassen. Manche Inhalte können fehlen, andere trotz
-Ausblendung lesbar sein. Beachte die **Hinweise** vor der Freigabe.
-
-Pro Durchgang sind bis zu 16 Dateien mit je 32 MiB möglich. Pro Datei
-werden höchstens 180 Auszüge und 90.000 Textzeichen angeboten. Pro Anfrage
-gelten 120 Auszüge und 60.000 Zeichen einschließlich Namen und Fundstellen.
-Die Zählung verwendet UTF-16, sodass einzelne Zeichen doppelt zählen können.
-**Auswahl begrenzen** nimmt reihum angehakte Auszüge aus den einzelnen
-Dateien auf, solange Platz ist. Prüfe die Teilmenge vor dem Senden.
-
-## Wenn ein Auftrag nicht startet
-
-- **Die Panels haben sich geändert.** Prüfe das aktive Panel, die
-  Markierungen und die Richtung. Warte, bis beide Ordner geladen sind.
-  Korrigiere den Auftrag oder wähle die Aktion erneut.
-- **Zwei lokale Ordner erforderlich.** Beende eine Suche mit
-  Unterordnern über **×** und öffne zwei lokale Ordner. Für reine
-  Markierbefehle genügt das aktive lokale Panel.
-- **Antwort unvollständig oder ungültig.** Aus dieser Antwort hat der
-  Copilot keine Aktion vorbereitet. Prüfe die Modellwahl und die
-  Unterstützung für strukturierte Antworten. Für einen Dateibefehl
-  kannst du auch eine [lokale Aktion](#alle-28-lokalen-aktionen) wählen.
-- **Auftrag gestartet, Ergebnis unklar.** Prüfe die Statuszeile, die
-  Quelle und das Ziel vor einem neuen Versuch. Bereits ausgeführte
-  Änderungen können bestehen bleiben. Vermeide gleichzeitige Änderungen
-  an denselben Dateien in anderen Programmen.
+| `Select all PDF files` | Add matching files in the current list to the selection. |
+| `Select all` | Mark all visible regular files and folders. |
+| `Clear selection` | Remove all marks. |
+| `Invert selection` | Toggle the marks on regular files. |
+| `Copy selection` | Review the marked items and the destination in the opposite panel. |
+| `Move selection` | Open the move confirmation dialog. Use test files for your first move. |
+| `Create a folder named Invoices` | Review the proposed name `Invoices` in the active folder. |
+| `Rename selected items` | Compare the current and proposed names of marked items. |
+| `Compress selection as ZIP` | Choose an archive name and create the ZIP in the opposite folder. |
+| `Show right folder on the left` | Open the folder from the right panel in the left panel. |
+| `Show left folder on the right` | Open the folder from the left panel in the right panel. |
+| `Compare folders` | Compare two unfiltered lists and replace the selection with the differences. |
+| `Synchronize folders` | Review the direction and proposed changes in the synchronization dialog. Both lists must be unfiltered. |
+| `Find file readme.md` | Find that exact filename in the active folder and its subfolders. |
+| `Open quick filter` | Open an empty filter field for the current list. |
+| `Show hidden files` | Show hidden items in both panels. |
+| `Hide hidden files` | Hide them again in both panels. |
+| `Sort by name` | Sort the active panel by the displayed name. |
+| `Sort by size` | Sort by file size. |
+| `Sort by date` | Sort by modification date. |
+| `Sort by type` | Sort by the macOS **Kind** column. Different extensions can share the same kind. |
+| `Refresh` | Reload the active panel. |
+| `Enter folder Workshop` | Open the `Workshop` subfolder in the active tab. |
+| `Up one level` | Open the parent folder. |
+| `Go back` | Return to the previous folder in the tab's history. |
+| `Go forward` | Move forward in the tab's history. |
+| `Duplicate current tab` | Open the current folder in a new tab. |
+| `Swap sides` | Exchange the two displayed folders. Other tabs and navigation histories stay on their original sides. |
+
+Commands that copy, move, zip or rename **the selection** require explicit
+marks. Moving the cursor to a file is insufficient. For
+`Copy selection to the right`, activate the left panel first. Use two
+local folders and finish any running search through subfolders. To
+replace a completed search, confirm a new search in the same panel.
+
+`Copy folder temp to Test` also works when the destination is active.
+Exactly one panel must show the folder `Test`. The opposite list must
+contain a single subfolder named `temp`. Copilot copies that folder and
+its contents. A copy by file pattern uses the current filter and skips
+subfolders. Both commands ignore unrelated marks. Copilot stops if the
+source or destination is ambiguous, a link is involved or the selection
+changes during validation. To choose another destination, use **F5** for
+copy or **F6** for move.
+
+## Change folders
+
+Enter a folder name or local path. Check the destination in the preview
+and press **⌘↩** to open it in the active tab. These commands work offline
+with Direct mode on or off.
+
+| Command | Destination |
+|---|---|
+| `Enter folder Workshop` | The `Workshop` subfolder. |
+| `Leave this folder` | The parent folder, just like `cd ..`. |
+| `Go to "Workshop/March 2026"` | A path relative to the current folder. |
+| `Go to ~/Downloads` | The Downloads folder in your home directory. |
+| `Go to /Applications` | An absolute local path. |
+| `Go back` | The previous folder in the tab's history. |
+
+Choose **… → Navigation → Open Folder** to open the one marked folder.
+With no marks, Copilot uses the folder under the cursor. Use
+**Up One Level** for the `..` entry. Quote names containing conjunctions,
+as in `Go to "Research and Development"`. You can also type a path such
+as `../Archive` directly or prefix it with `cd`.
+
+Copilot checks these commands locally. Even if the destination is
+missing, it keeps the command and folder list on your Mac. A model
+cannot supply the destination path. Use two local panels with no
+recursive search open. Files, symbolic links, packages and server
+addresses are invalid destinations.
+
+## Find files
+
+Open two local folders, click the panel to search and press **⌃⇧P**.
+Check the search term, folder and scope in the preview. Press **⌘↩** to
+start the search. Results and the match count appear in the active panel.
+These searches work offline.
+
+During a longer search through subfolders, look below the search field
+for the match count and elapsed time. When SudoCommander scans folders
+it also shows the current path and how many entries it has checked.
+Spotlight supplies matches only. Click **Stop Search** or press **Esc**
+in the search panel to stop and keep the results so far. Press **Esc**
+again to clear the search.
+
+In the left folder, create five empty files named
+`Plan.docx`, `Sample.docx.bak`, `README.md`, `Old-README.md` and
+`README.md.bak`. Add an empty folder called `Archive.docx` and a second
+folder containing `Quote.DOCX`. Activate the left panel and let each
+search finish before starting the next.
+
+1. `Find all DOCX files in this folder and its subfolders` finds
+   `Plan.docx` and `Quote.DOCX`. It skips the folder `Archive.docx`
+   and the backup `Sample.docx.bak`.
+2. `Find file readme.md` finds only `README.md`. The search ignores case,
+   but `Old-README.md` and `README.md.bak` are different names.
+3. `Find all DOCX files in this folder only` finds just `Plan.docx`.
+
+By default, searches include subfolders. Quote names containing spaces,
+as in `Find "My Plan.pdf"`. For a dotfile, enable **Show Hidden Files**
+and type `Find file .gitignore`. Search respects the panel's visibility
+settings.
+
+The search field shows the active filter. `name:readme.md` matches a full
+name, `*.docx` matches an extension and `kind:file` excludes folders.
+Edit the filter there or click **×** to clear it. **Find Files…** and
+**Quick Filter** in the menu open an empty field for manual input.
+Confirm a model's search suggestion separately. If the search term is
+missing, Copilot asks for it.
+
+## Select and copy in one command
+
+Open the source folder in the active panel and the destination on the
+other side. Type `Select all PDF files and copy them` and press **⌘↩**
+once. This works offline.
+
+With [Direct mode](#direct-mode) on, the copy starts immediately. With
+it off, confirm in the copy dialog. You decide how to handle name
+conflicts in either mode.
+
+When the operation starts, Copilot marks the matching visible files and
+copies only those files. Other marks stay in place. Filters still apply
+and Copilot skips subfolders. `Copy all PDFs` copies the same matches
+without changing any marks.
+
+## Create a ZIP in one command
+
+Open the source folder in the active panel and a different local folder
+on the other side. Type `Zip all PNG files` and press **⌘↩** once.
+`Pack all PNG files into a ZIP archive` also works offline.
+
+Check the pattern, match count and destination in the preview. Copilot
+packs the matching visible files into one ZIP. Filters still apply.
+Subfolders, links and unrelated marked files stay out of the archive.
+Use `Select all PDF files and zip them` to mark the matches as well.
+
+With **Direct mode** on, several matches in a folder named `Photos`
+produce `Photos.zip`. A single match named `Photo.png` produces
+`Photo.png.zip`. If the name is taken, Copilot stops. With Direct mode
+off, you can change the archive name or cancel before compression.
+
+## Direct mode
+
+Click the gear icon and turn on **Direct mode**. A lightning bolt and
+the **Direct** label indicate that it is on. The setting persists for
+your macOS user account across model changes and restarts. Turn it off
+in the same place. It affects five actions.
+
+1. **Copy** — Clear the draft, mark a file on the left and check the
+   destination. **Copy Now →** starts the copy immediately. The arrow
+   reverses when the right panel is active. You can also type
+   `Copy marked files` and press **⌘↩** once. Name conflicts still
+   require a decision.
+2. **Move** — Review the direction and items. Confirming the preview
+   starts the move without another dialog.
+3. **New Folder…** — Choose this action from **…**, enter a single
+   folder name that does not start with a dot and press **Return** in
+   the name field.
+4. **Select by Pattern** — Change the suggested pattern to `*.png`.
+   Check the match count. Press **Return** to add the matches to the
+   selection.
+5. **Compress Selection as ZIP…** — Check the proposed name in the
+   opposite folder before confirming. One file uses its name with
+   `.zip` appended. Multiple items use the source folder's name.
+   An existing archive blocks the operation. If the volume cannot
+   safely create the archive, use the regular **Compress (ZIP) …**
+   command.
+
+Model suggestions always require confirmation. Switching Direct mode
+on or off discards the current preview. Direct mode grants no permission
+to share folder lists or document excerpts.
+
+## Rename multiple items
+
+Mark two test files and choose **… → Files and Folders → Rename Selected Items…**.
+Add a prefix or suffix, replace an exact string, or select **Number in list
+order**. Compare **Current Name** and **New Name** in the preview. File
+extensions stay the same. Even with **Direct mode** on, the changes start
+only when you click **Rename** in this dialog.
+
+If two items would get the same name or a name is already in use, Copilot
+blocks the rename. This can also happen when only the capitalization
+changes. If you cancel or an error occurs, some items may keep their new
+names. There is no automatic undo. Check the list afterward.
+
+**On exFAT**, a newly created file can return different identifiers on
+successive checks. If Copilot cannot reliably identify a file, it skips
+that file during folder analysis. The rename preview may also be
+unavailable. Check that the list includes every file you expect.
+
+For batch renames, multistep plans and report exports, Copilot checks the
+destination volume before making any changes. If the volume cannot reliably
+prevent a rename from overwriting an existing file, Copilot stops. Save the
+report to an APFS folder, or copy your files to one and rename the copies
+there.
+
+## Analyze folders locally
+
+1. Open two separate local test folders. In the left folder, put two PDFs,
+   one `.jpg` image and a subfolder containing another PDF. Make sure the
+   names `PDF` and `JPG` are still available in the left folder.
+2. Click the left panel and open Copilot with **⌃⇧P**. Choose
+   **… → Analyze Folder…** or type `Analyze the folder` and press **⌘↩**.
+   This example uses **Ask Every Time**, the default under
+   **Copilot Settings → Folder Analysis**.
+3. Choose **Active Panel** and leave **Include subfolders** off. Click
+   **Review List** to scan the top level on your Mac. The PDF in the
+   subfolder should be absent. Click **Summarize** to see counts, sizes,
+   file types and examples. If you scan both panels, each gets its own
+   summary.
+4. Choose **Change Scope…** to explore the other options. **Marked Items**
+   uses your marks. **One Folder** uses a single marked folder or, if
+   nothing is marked, the folder under the cursor. **Both Panels** scans
+   two different open folders. **Active Panel** and **Both Panels** include
+   items hidden by a quick filter. Check the scope before scanning.
+
+The list can contain up to 250 entries and 24,000 characters in total.
+Copilot inspects at most 4,096 entries per panel. Check the notices for
+skipped items and partial lists. Copilot skips hidden files, packages,
+links, common key files and items it can identify as offline or specially
+protected.
+
+Folder analysis reads names and metadata only. For example, it cannot
+tell whether a PDF is password-protected. Even ordinary filenames can
+reveal private information.
+
+## Review changes before applying them
+
+With the left panel active, return to **Active Panel**, leave **Include
+subfolders** off and click **Review List**. Choose **Plan Folders by File
+Type…**. In the example above, the preview shows full paths for two new
+folders and three moves. The PDF in the subfolder stays where it is. Click
+**Cancel** on your first try and check both panels. Then recreate the plan.
+
+Copilot groups only files at the top level of the source folder by
+extension. Each type takes two steps, one to create a folder and one to
+move the files. If you have more than 12 types, narrow the list with
+**Marked Items**. An existing destination folder blocks the plan.
+
+To apply the plan, review every row, check **I approve these changes once.**
+and click **Run Plan**. This approval is required even in **Direct mode**.
+
+A plan can include up to 24 steps and 250 changes in total, including new
+folders. It can create immediate subfolders, copy files, move files within
+a volume or rename files in place while preserving their extensions.
+Each source file can appear only once. Plans cannot overwrite files,
+delete items or move entire folders. For a plan involving both panels,
+the folders must be separate, with neither inside the other.
+
+If the list changes or Copilot finds a conflict before starting, generate
+a fresh preview. If you cancel or an error occurs during execution,
+completed changes stay in place. The report groups changes under
+**Completed**, **Pending** and **Uncertain**. Check any uncertain paths
+in the file manager before trying again.
+
+## Ask a model a question
+
+Click the gear icon to open **Copilot Settings** and choose a **Provider**.
+Copilot remembers your choice. Check who will receive your question
+before sending it.
+
+- **ChatGPT** uses your ChatGPT plan. Choose **Continue with ChatGPT**.
+  In your default browser, check the account, workspace and permissions
+  before granting access. Back in Copilot, acknowledge the usage notice
+  and choose an available model. Use the account menu to add or switch
+  accounts.
+- **API key** uses separate billing. Check the HTTPS base URL. It should
+  end just before `/chat/completions`. The service operator also receives
+  your key. Enter it only in the secure field and click **Save Connection**.
+- **Local model** requires a compatible service running on your Mac, for
+  example at `http://127.0.0.1:1234/v1`. A key is optional. Check whether
+  the service stores or forwards data, then click **Save Connection**.
+
+Click the circular arrow to refresh the model list. For an API or local
+service, you can also enter a **Model ID**. Copilot saves an ID you type
+after the first successful request. The service must return the expected
+structured response. Copilot never switches services automatically.
+
+### Load a ChatGPT account
+
+When you reopen Copilot with **ChatGPT** as the saved provider, you can
+use local commands without loading the account from Keychain. If the button
+below your question says **Load ChatGPT Account**, pressing **⌘↩** loads
+only the account. Your draft stays in place. Check the account and model,
+then send the question separately.
+
+Switching from another provider to ChatGPT loads the account immediately.
+For an API or local service, Copilot may read a saved key as soon as you
+reopen it. Checking or renewing a session may also trigger a Keychain
+prompt. Enter your Keychain password only in a trusted macOS dialog.
+Signing in or switching accounts may clear your draft.
+
+### Send a question
+
+Try asking `Which key opens the copy dialog in SudoCommander?` For an
+ordinary question, Copilot sends what you type. It does not automatically
+attach filenames, paths, file contents or earlier messages. Canceling
+cannot recall information already sent.
+
+Model suggestions require separate confirmation. Review the local preview
+to see exactly what Copilot will do, then verify the result in the file
+manager. The conversation holds up to 20 messages.
+
+### Sign out and remove keys
+
+Your Mac stores ChatGPT credentials and API keys in the local Keychain.
+Closing Copilot or choosing **Offline** leaves them in place.
+
+- In **Copilot Settings**, select the ChatGPT account and click **Sign Out**.
+  Check the result. The account name may still appear after you sign out
+  locally. The account stays registered and other accounts are unaffected.
+  If Copilot cannot confirm that the service revoked access, check your
+  ChatGPT settings.
+- For an API or local service, **Remove Key** applies to the selected
+  provider and base URL. To select a previous address, enter it again,
+  leave the key field blank and click **Save Connection**. Leaving the
+  field blank does not delete a saved key. The key stays valid at the
+  provider until you revoke it there.
+
+## Share a folder list with a model
+
+Open **Analyze Folder…**. To try both panels, enter
+`Create a folder called Course Materials on the right and copy all PDFs into it.`
+Choose **Both Panels**. Check the list, your question and the displayed
+recipient.
+
+**Send List Once** shares your question, relative names, item IDs, panel
+sides, types, sizes, modification times, scope and omission counts.
+Copilot does not attach file contents or the absolute paths shown in the
+preview. The model may reply with an explanation, a follow-up question
+or a plan. All proposed changes require local checks and your one-time
+approval.
+
+Under **Copilot Settings → Folder Analysis**, choose **Active Panel** or
+**Both Panels** as the default to skip the initial scope question.
+**Skip list review for typed folder requests** is off by default. If you
+turn it on, clicking **Send List** or pressing **⌘↩** for a recognized
+folder question sends the top-level list immediately. It can include
+names hidden by a quick filter. Typing alone sends nothing.
+
+The orange notice shows the scope and recipient. Permission also applies
+to **folders you open later** with the same scope, connection and model.
+To revoke it, turn the option off or choose **Ask Every Time**. Opening
+**Analyze Folder…** from the toolbar or responding to a model's request
+for a list always takes you through list review.
+
+If you start with an ordinary question, the model may already have
+received your text when it asks for a list. For confidential names, start
+with **Analyze Folder…**. Review the names even when using a local service.
+
+
+## Read documents and check sources
+
+For a first test, create two text files with fictional course descriptions.
+Add a line that says “Internal note” to one of them. You can then check
+whether removing that line from the preview keeps it out of the text
+sent to the model.
+
+You can complete steps 1–4 **offline**. If you want a report, [connect to
+a provider](#ask-a-model-a-question) and choose a model that supports
+structured responses before opening the document analysis window.
+
+1. Press **⌃⇧P** to open Copilot. Click the document with a magnifying
+   glass or choose **Analyze Documents…** from the **…** menu. If you're
+   already reviewing a folder list, **Read Documents…** opens the same
+   file selection. In that case, skip to step 3.
+2. Choose the scope. Leave **Include subfolders** off for now. Click
+   **Show File List** to check filenames and file properties. The
+   [folder analysis limits](#analyze-folders-locally) apply.
+3. Uncheck any files you want to exclude. If more than 16 files match,
+   choose the files yourself or click **Select First 16**. For scanned
+   PDF pages, you can turn on local text recognition (OCR). Copilot
+   starts reading file contents when you click **Read Selection Locally**.
+4. Choose an excerpt on the left. On the right, select “Internal note”
+   and press Delete. The original file stays unchanged. **Restore Original**
+   resets the excerpt. Uncheck it on the left to exclude it entirely.
+   Review filenames and source locations too, including worksheet names.
+   Use the file numbers in the list to tell files with the same name apart.
+5. Check the recipient and your question. Try “Summarize each course
+   separately. Identify the intended audience, learning objectives and
+   prerequisites. What information is missing from the descriptions?”
+6. Check **Approve once** and click **Send Excerpts and Question**.
+   Copilot sends your question and each checked excerpt's number, filename,
+   location and displayed text. Changing the question, excerpts, selection
+   or model cancels your approval. Neither [Direct mode](#direct-mode) nor
+   [permission to share folder lists](#share-a-folder-list-with-a-model)
+   covers excerpts. Canceling cannot recall text already sent. The provider
+   may retain data even with `store=false`.
+7. Click **Source 1** or another citation in the result. The right side
+   shows the exact text sent. Check that the note you removed is missing.
+   SudoCommander checks the source numbers and requires the first report
+   to cite every submitted document at least once. Read each cited excerpt
+   to judge whether it supports the claim.
+
+### Ask follow-up questions and save reports
+
+**Ask a Follow-Up…** reopens the excerpts sent for that result, including
+your edits. Review them again. A follow-up can focus on specific documents.
+Try “Which courses require prior knowledge of Excel?” Copilot leaves earlier
+questions and answers out of the request. Use **Your question** to switch
+between results. When you close the analysis window, the summary and
+citations stay in the temporary conversation until you close Copilot.
+
+Choose **Save Report…** to export a Word, Excel or Markdown file. Pick a
+local folder and a filename that is still available. The report includes
+your question, the findings and source locations. It omits the excerpts,
+but the answer itself may repeat confidential information. Excel reports
+have separate worksheets for findings and sources.
+
+If you plan to ask follow-up questions or reorganize files, save the report
+outside both open folders. A change to either list may require a new
+analysis. You can still save the finished report in other formats.
+
+**Plan Rename…** uses the title when Copilot can match it to a single
+file and keeps the file extension. **Plan Sorting…** suggests new folders
+by topic on each side. Both actions open a separate
+[preview of the changes](#review-changes-before-applying-them). Check each
+file and destination path. Files change only when you approve and run
+the plan.
+
+### What the preview can read
+
+- **PDF** shows text by page, with optional local OCR for scanned pages.
+  Copilot checks up to 200 pages and attempts OCR on up to 30 pages per
+  PDF. It skips pages with annotations that could cover content. A PDF's
+  text layer can contain invisible text. Never rely on a visual cover
+  alone to protect confidential information.
+- **Word (.docx)** includes paragraphs, headings and table rows. The
+  source location for a heading gives its paragraph number.
+- **Excel (.xlsx)** includes worksheet names, cell addresses and saved
+  values. Copilot does not recalculate formulas. Results may be out of
+  date, and dates and numbers may appear as raw values.
+- **PowerPoint (.pptx)** includes slide text and speaker notes.
+- **Text (.txt, .csv, .md, .markdown)** shows line ranges. Use UTF-8 or
+  UTF-16 with a byte order mark. Copilot checks the first 100,000 characters.
+
+Copilot cannot read password-protected documents, legacy binary Office
+files, macro-enabled formats or text in images embedded in Office files.
+It skips hidden elements it detects. Some content may be missing, and some
+hidden text may still be readable. Check **Notices** before approving
+the request.
+
+You can read up to 16 files at a time, each up to 32 MiB. The preview
+offers up to 180 excerpts and 90,000 characters of text per file. Each
+request can include up to 120 excerpts and 60,000 characters, including
+filenames and source locations. Copilot counts UTF-16 code units, so some
+characters count twice. **Limit Selection** takes one checked excerpt from
+each file in turn until it reaches the limits. Review the resulting
+selection before sending.
+
+## Troubleshooting
+
+- **The panels changed.** Check the active panel, marked items and
+  direction. Wait for both folders to finish loading. Edit your request
+  or choose the action again.
+- **Open two local folders and finish any recursive search first.** Click
+  **×** to close the search and open two local folders. For a command
+  that only marks files, just the active panel needs a local folder.
+- **The reply was incomplete or invalid.** Copilot prepared no action.
+  Check that the selected model supports structured responses. For file
+  operations, you can also choose a [local action](#all-28-local-actions).
+- **An operation started, but the result is unclear.** Check the status
+  bar, source and destination before trying again. Completed changes may
+  still be in place. Avoid editing the same files in other apps while the
+  operation is running.

@@ -1,23 +1,21 @@
-name: Suggest an improvement / Verbesserung vorschlagen
-description: Suggest a change to SudoCommander. / Welche Änderung würde dir helfen?
+name: Suggest an improvement
+description: Suggest a change to SudoCommander.
 body:
   - type: markdown
     attributes:
       value: |
-        Write in English or German. Use examples without personal data. [Report security issues privately](https://github.com/SudoCommander/SudoCommander/blob/main/SECURITY.md).
-
-        Schreib auf Deutsch oder Englisch. Verwende Beispiele ohne persönliche Daten. [Sicherheitslücken vertraulich melden](https://github.com/SudoCommander/SudoCommander/blob/main/SECURITY.md).
+        You can write in English or German. Use examples without personal data. [Report security issues privately](https://github.com/SudoCommander/SudoCommander/blob/main/SECURITY.md).
   - type: textarea
     id: goal
     attributes:
-      label: What are you trying to do? / Was möchtest du erledigen?
-      description: Which step is difficult today? / Welcher Schritt ist bisher umständlich?
+      label: What are you trying to do?
+      description: Which step is difficult today?
     validations:
       required: true
   - type: textarea
     id: suggestion
     attributes:
-      label: How could SudoCommander help? / Wie könnte SudoCommander helfen?
-      description: Describe your preferred workflow. / Beschreibe deinen gewünschten Ablauf.
+      label: How could SudoCommander help?
+      description: Describe your preferred workflow.
     validations:
       required: true

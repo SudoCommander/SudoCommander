@@ -215,11 +215,9 @@ the disk image carry a Developer ID signature and an Apple notarization ticket.
 3. Open the app from **Applications**. If macOS blocks it, leave your
    security settings in place and follow the [installation guide](INSTALLATION.md).
 
+You can download the app and check for updates without a GitHub account.
 The optional [update check](#security-and-privacy) compares version numbers
-at launch. While the repository is private, download links require access
-and the app cannot discover new releases automatically. For a private test
-you can also use the verified disk image supplied by the organizer.
-To check your installed version, open **SudoCommander → About
+at launch. To see your installed version, open **SudoCommander → About
 SudoCommander**.
 
 ## Features
@@ -247,7 +245,7 @@ and multi-step plans still need a decision.
 **Before connecting a model**, read [Copilot and privacy](SECURITY.md#copilot-and-privacy).
 With a provider selected, an unrecognized command can become a question
 sent to that provider. Folder lists and document excerpts have separate
-permissions. For more examples, see the [German Copilot guide](docs/copilot.md).
+permissions. For more examples, see the [Copilot guide](docs/copilot.md).
 
 ### Dual-pane interface
 - Two independent file panes side by side
@@ -578,17 +576,9 @@ information from screenshots, including the paths in both panes.
 
 Starting with **0.10.2 beta**, the **Help** menu also offers these forms.
 Opening the bug form in your browser passes the displayed app version and
-the macOS version to GitHub. Review the report before submitting it. If you
-do not have repository access, choose **Copy Template** and contact the
-person who gave you the app. [Report vulnerabilities privately](SECURITY.md#reporting-a-vulnerability).
-
-**Deutsch** · Ab **0.10.2 beta** findest du unter **Hilfe** die Einträge
-**Fehler melden**, **Verbesserung vorschlagen** und **Frage stellen**.
-Beim Öffnen des Fehlerformulars erhält GitHub die angezeigte App-Version
-und die macOS-Version. Du entscheidest im Browser, ob du die Meldung
-absendest. Ohne Zugriff auf das Repository kannst du **Vorlage kopieren**
-wählen und dich an die Person wenden, von der du die App erhalten hast.
-Melde [Sicherheitslücken vertraulich](SECURITY.md#sicherheitslücken-vertraulich-melden).
+the macOS version to GitHub. Review the report before submitting it.
+Choose **Copy Template** to draft a report offline.
+[Report vulnerabilities privately](SECURITY.md#reporting-a-vulnerability).
 
 ## Security and privacy
 
@@ -664,7 +654,7 @@ tools and installs the pre-commit hooks. Then `just check` before every commit a
 | Document | Contents |
 |---|---|
 | [INSTALLATION.md](INSTALLATION.md) | Installation, first launch, uninstallation |
-| [docs/copilot.md](docs/copilot.md) | German guide to local commands, accounts, analysis and reports |
+| [docs/copilot.md](docs/copilot.md) | Local commands, account setup, folder analysis and document reports |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to build, test and submit changes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture, components, invariants |
 | [METHODOLOGY.md](METHODOLOGY.md) | Development guidelines: testing, ratchets, release flow |

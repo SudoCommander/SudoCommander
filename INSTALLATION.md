@@ -10,12 +10,11 @@ an account.
 If you already have SudoCommander open, save changes, finish transfers
 and quit it first.
 
-1. Use the disk image supplied by the test organizer or download
-   `SudoCommander.dmg` from the
+1. Download `SudoCommander.dmg` from the
    [0.10.2 release page](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.2).
-   While the repository is private, the link requires access. The source
-   archives contain project files only.
-2. If the release lists a SHA-256 checksum, compare it with your download.
+   You can download it without signing in to GitHub. The source archives
+   contain project files only.
+2. Compare the SHA-256 checksum on the release page with your download.
    For a file in Downloads, run `shasum -a 256 ~/Downloads/SudoCommander.dmg`
    in Terminal. Stop if the values differ.
 3. Open the disk image, drag **SudoCommander.app** onto **Applications**
@@ -31,13 +30,14 @@ does not establish that a test build has passed Apple notarization.
 
 ## First use
 
-English is the default. Choose **Language → Deutsch** and confirm the restart
-to switch to German. Finish active file operations and save edits first.
+English is the default. To switch to German, finish active file operations
+and save your edits. Then select German in the **Language** menu and
+confirm the restart.
 
 - **Copilot** opens on the right with **⌃⇧P**. It starts offline. Try
   `Select all PDF files` in a local folder and press **⌘↩**. Review
   [Copilot and privacy](SECURITY.md#copilot-and-privacy) before connecting
-  a service. See also the [German Copilot guide](docs/copilot.md).
+  a service. See also the [Copilot guide](docs/copilot.md).
 - **SSH/SFTP** uses the system OpenSSH client and your `~/.ssh/config`.
   Use a regular account with noninteractive authentication. Verify a new
   host's fingerprint with the server administrator before connecting.
@@ -52,8 +52,8 @@ to switch to German. Finish active file operations and save edits first.
 By default the app checks GitHub at launch. The banner opens a download
 or release page in your browser. The check compares version numbers
 such as `0.10.2` and ignores the internal build number. The check runs
-without GitHub credentials. A private repository, an offline Mac or
-an unavailable release can all prevent a banner from appearing.
+without GitHub credentials. If your Mac is offline or GitHub is
+unavailable, the app skips the notification.
 [Network connections](SECURITY.md#network-connections) explains how to
 disable the check.
 

@@ -5,26 +5,14 @@
 Please keep vulnerabilities out of public issues, discussions and pull
 requests. Use **[Report a vulnerability](https://github.com/SudoCommander/SudoCommander/security/advisories/new)**
 on the repository's **Security** tab when private reporting is available.
-While the repository is private, GitHub's private vulnerability form is
-unavailable. If the form is missing or inaccessible, ask the person who
-gave you the app for a confidential contact before sharing details.
+If you cannot access the form, ask the person who gave you the app
+for a confidential contact before sharing details.
 
 Include the displayed app version, macOS version, steps to reproduce and
 possible impact. Use synthetic files. Omit credentials, browser sign-in
 links, personal paths and document contents. Check screenshots for account
 labels, tab names and both panes. We aim to reply within a week and
 agree on a disclosure date for confirmed issues.
-
-## Sicherheitslücken vertraulich melden
-
-Veröffentliche keine Sicherheitsdetails in Issues, Diskussionen oder Pull
-Requests. Nutze [Report a vulnerability](https://github.com/SudoCommander/SudoCommander/security/advisories/new),
-sobald das vertrauliche Formular im Bereich **Security** verfügbar ist.
-Solange das Repository privat ist oder das Formular fehlt, frage die
-Person, von der du die App erhalten hast, nach einem vertraulichen Kontakt.
-Nenne erst dort die angezeigte App-Version, die macOS-Version, die Schritte
-zum Nachstellen und die möglichen Folgen. Nutze Testdateien und entferne
-Zugangsdaten, persönliche Pfade und Dokumentinhalte aus allen Belegen.
 
 ## Supported versions
 
@@ -165,8 +153,8 @@ names. The app rejects occupied destinations. Other programs can replace
 files between a check and a write, including during report export. Avoid
 simultaneous writers. If an operation fails, is cancelled or has an
 uncertain result, check both locations before retrying. Completed changes
-can remain. The [Copilot guide](docs/copilot.md) includes examples in
-German and English.
+can remain. The [Copilot guide](docs/copilot.md) explains how to review
+what you share and approve changes to your files.
 
 ## Network connections
 
