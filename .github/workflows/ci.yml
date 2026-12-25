@@ -62,7 +62,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Tests
-        timeout-minutes: 10
+        # The serial macOS suite creates and mounts temporary filesystems.
+        # Leave time for disk image operations on slower hosted runners.
+        timeout-minutes: 20
         run: |
           xcodebuild test \
             -project SudoCommander.xcodeproj \
