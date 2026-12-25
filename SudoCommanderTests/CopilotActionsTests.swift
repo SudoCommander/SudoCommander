@@ -440,9 +440,11 @@ extension CopilotActionsTests {
         let mark = try XCTUnwrap(app.left.items.first { $0.name == "temp" })
         app.left.setSelection([mark.id])
         let directSet: Set<CopilotAction> = [.copy, .move, .markMask, .packZip, .newFolder]
-        XCTAssertEqual(CopilotAction.allCases.count, 28)
-        let unchanged = CopilotActions.context(app)
+        XCTAssertEqual(CopilotAction.allCases.count, 32)
+        let file = try XCTUnwrap(app.left.items.first { $0.name == "one.txt" })
         for action in CopilotAction.allCases {
+            app.left.setSelection([[.viewFile, .editFile, .renameFile].contains(action) ? file.id : mark.id])
+            let unchanged = CopilotActions.context(app)
             let argument = action == .newFolder ? "Example" : action == .markMask ? "*.png" : ""
             let plan = try await preview(action, app, argument: argument, direct: true)
             XCTAssertEqual(plan.direct, directSet.contains(action), "\(action)")

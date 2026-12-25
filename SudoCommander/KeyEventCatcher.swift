@@ -117,31 +117,44 @@ final class KeyCatcherView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        installFunctionKeyMonitor()
+        installKeyMonitor()
         focusIfAppropriate()
     }
 
-    /// Local event monitor that forwards F-keys (F1–F8 and F10, also with ⇧ or ⌥) while the search field or the path editor has focus.
-    ///
-    /// A text field never needs them, and F3 must open a search hit right
-    /// after typing the query. Typed characters stay with the field.
-    /// Sheets keep their keys.
-    private var functionKeyMonitor: Any?
+    /// Catch Tab before AppKit advances focus to a toolbar or sidebar control.
+    /// F-keys still reach the panels from search fields and the path editor.
+    private var keyMonitor: Any?
 
-    private func installFunctionKeyMonitor() {
-        if let functionKeyMonitor {
-            NSEvent.removeMonitor(functionKeyMonitor)
-            self.functionKeyMonitor = nil
+    private func installKeyMonitor() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
         }
         guard window != nil else { return }
-        functionKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let window = self.window, event.window === window,
-                  window.attachedSheet == nil, window == NSApp.keyWindow,
-                  Self.isFunctionKey(event.keyCode), !event.modifierFlags.contains(.command),
-                  self.isTextInputActive(in: window),
-                  let key = self.commanderKey(for: event) else { return event }
-            return self.onKey?(key) == true ? nil : event
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            self?.interceptKey(event) == true ? nil : event
         }
+    }
+
+    /// Return false to leave the original event intact for AppKit.
+    func interceptKey(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, let window, event.window === window,
+              window.attachedSheet == nil, window.isKeyWindow else { return false }
+        if event.keyCode == 48 { return handleTab(event, in: window) }
+        guard window == NSApp.keyWindow, Self.isFunctionKey(event.keyCode), !event.modifierFlags.contains(.command),
+              isTextInputActive(in: window), let key = commanderKey(for: event) else { return false }
+        return onKey?(key) == true
+    }
+
+    private func handleTab(_ event: NSEvent, in window: NSWindow) -> Bool {
+        guard NSApp.modalWindow == nil, RunLoop.current.currentMode != .eventTracking else { return false }
+        let responder = window.firstResponder
+        if let editor = responder as? CopilotTextView { return editor.handlePanelSwitch(event) }
+        guard !(responder is NSText), !(responder is NSTextField), commanderKey(for: event) == .tab else { return false }
+        if event.isARepeat { return true }
+        guard onKey?(.tab) == true else { return false }
+        focusIfAppropriate()
+        return true
     }
 
     /// Whether `keyCode` is F1–F8 or F10, the keys the function-key monitor forwards (F9 has no binding).
@@ -150,7 +163,7 @@ final class KeyCatcherView: NSView {
     }
 
     deinit {
-        if let functionKeyMonitor { NSEvent.removeMonitor(functionKeyMonitor) }
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
     }
 
     func focusIfAppropriate() {

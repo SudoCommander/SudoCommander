@@ -371,11 +371,18 @@ extension CopilotDirectTests {
         session.draft = "Select all PDFs"
         try await waitForZIP { session.preview != nil || !session.hint.isEmpty }
         let plan = try XCTUnwrap(session.preview)
+        let local = try XCTUnwrap(session.primarySubmission)
         app.activate(.right)
-        session.submit()
+        session.submit(local)
         XCTAssertFalse(session.canSubmit)
         XCTAssertTrue(session.isLocalDraft)
-        XCTAssertEqual(session.primaryTitle, String(localized: "Local command"))
+        XCTAssertNil(session.primarySubmission)
+        try await waitForZIP { session.sendsDraftOnly }
+        XCTAssertEqual(session.primaryTitle, String(localized: "Send to \(session.provider.title)"))
+        XCTAssertNotEqual(session.primarySubmission, local)
+        session.submit(local)
+        session.submit()
+        XCTAssertFalse(session.busy)
         XCTAssertTrue(session.messages.isEmpty)
         app.activate(.left)
         try Data("other".utf8).write(to: document, options: .atomic)
@@ -402,6 +409,111 @@ extension CopilotDirectTests {
             XCTAssertNil(CopilotParser.parse(command)?.localSelection)
             XCTAssertNotEqual(CopilotParser.parse(command)?.isCopy, true)
         }
+    }
+
+    func test_SearchZIP_GermanDraftPreviewsAndArchivesOnlyMatchingVisibleFileNames() async throws {
+        let hits = ["Kanban.html", "Kanban Kopie.html", "kanban03.html", "MeinKANBAN_bereinigt.html"]
+        for name in hits + [".Kanban.txt", "Notes.txt"] {
+            try Data("Kanban".utf8).write(to: source.appendingPathComponent(name))
+        }
+        let folder = source.appendingPathComponent("Kanban-Folder", isDirectory: true)
+        try files.createDirectory(at: folder, withIntermediateDirectories: false)
+        try Data().write(to: folder.appendingPathComponent("nested-Kanban.txt"))
+        try files.createSymbolicLink(at: source.appendingPathComponent("Kanban-Link.txt"), withDestinationURL: document)
+        let app = try await zipApp()
+        let unrelated = try XCTUnwrap(app.left.items.first { $0.name == "Document.pdf" })
+        app.left.setSelection([unrelated.id])
+        let session = try await zipSession(app)
+        defer { session.toggle(app) }
+        session.directMode = true
+        session.draft = "suche nach Kanban und erstelle eine ZIP Datei"
+        try await waitForZIP { session.preview != nil || !session.hint.isEmpty || session.readyToAsk }
+        let preview = try XCTUnwrap(session.preview, session.hint)
+        XCTAssertEqual(preview.action, .packZip)
+        XCTAssertEqual(session.primaryTitle, String(localized: "Create ZIP"))
+        let summary = try XCTUnwrap(preview.detail.split(separator: "\n").first)
+        XCTAssertTrue(summary.contains("Kanban"))
+        XCTAssertTrue(summary.contains("4"))
+        XCTAssertTrue(preview.detail.contains("Source.zip"))
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: destination.path), [])
+        XCTAssertTrue(app.left.searchQuery.isEmpty)
+        session.submit()
+        try await waitForZIP { !session.busy && !app.isFileOperationActive }
+        XCTAssertEqual(app.left.selection, [unrelated.id])
+        XCTAssertTrue(app.left.searchQuery.isEmpty)
+        let archive = destination.appendingPathComponent("Source.zip")
+        XCTAssertEqual(try ArchiveService.listEntries(archive: archive).map(\.path).sorted(), hits.sorted())
+    }
+
+    func test_SearchZIP_ZipDieDateienUsesMarksRatherThanAnExtensionOrTheCursor() async throws {
+        for name in ["Kanban.html", "Kanban Kopie.html", "unrelated.die"] {
+            try Data(name.utf8).write(to: source.appendingPathComponent(name))
+        }
+        let app = try await zipApp()
+        let session = try await zipSession(app)
+        defer { session.toggle(app) }
+        session.directMode = true
+        let text = "zip die Dateien"
+        let cursor = try XCTUnwrap(app.left.items.first { $0.name == "Document.pdf" })
+        app.left.setCursor(cursor.id)
+        XCTAssertEqual(CopilotParser.parse(text), .action(.packZip))
+        guard case .blocked = await CopilotActions.parse(text, in: app, direct: true) else {
+            return XCTFail("No selection means no archive, even with a .die file")
+        }
+        session.draft = "markiere kanban"
+        session.submit()
+        try await waitForZIP { !session.busy }
+        XCTAssertEqual(app.left.items.filter { app.left.selection.contains($0.id) }.map(\.name), ["Kanban.html"])
+        app.left.setCursor(cursor.id)
+        session.draft = text
+        try await waitForZIP { session.preview != nil || !session.hint.isEmpty }
+        let preview = try XCTUnwrap(session.preview, session.hint)
+        XCTAssertEqual(preview.action, .packZip)
+        XCTAssertTrue(preview.detail.contains("Kanban.html.zip"))
+        session.submit()
+        try await waitForZIP { !session.busy && !app.isFileOperationActive }
+        let archive = destination.appendingPathComponent("Kanban.html.zip")
+        XCTAssertEqual(try ArchiveService.listEntries(archive: archive).map(\.path), ["Kanban.html"])
+    }
+
+    func test_SearchZIP_PreservesRightPanelFilterAndCustomName() async throws {
+        let app = try await zipApp(reversed: true)
+        app.right.setSearchIncludesSubfolders(false)
+        app.right.searchQuery = "one"
+        let text = "Find files containing PNG in the name and zip them"
+        guard case .ready(let zip) = await CopilotActions.parse(text, in: app) else { return XCTFail(text) }
+        XCTAssertFalse(zip.fromLeft)
+        XCTAssertFalse(zip.direct)
+        app.promptOverride = { _, _, preset in
+            XCTAssertEqual(preset, "one.zip")
+            return "Images"
+        }
+        _ = try await CopilotActions.execute(zip, in: app)
+        try await waitForZIP { !app.isFileOperationActive }
+        XCTAssertEqual(app.right.searchQuery, "one")
+        let archive = destination.appendingPathComponent("Images.zip")
+        XCTAssertEqual(try ArchiveService.listEntries(archive: archive).map(\.path), ["one.PNG"])
+    }
+
+    func test_SearchZIP_NoFallbackToMarksOrModelAndNoOverwrite() async throws {
+        let app = try await zipApp()
+        let other = try XCTUnwrap(app.left.items.first { $0.name == "Document.pdf" })
+        app.left.setSelection([other.id])
+        let text = "Find one and zip them"
+        let request = try XCTUnwrap(CopilotParser.parse(text))
+        guard case .blocked = await CopilotActions.resolve(request, in: app, direct: true, fromModel: true),
+              case .blocked = await CopilotActions.parse("Find absent and zip them", in: app, direct: true),
+              case .ready(let zip) = await CopilotActions.parse(text, in: app, direct: true) else { return XCTFail(text) }
+        let target = destination.appendingPathComponent("Source.zip")
+        try Data("keep".utf8).write(to: target)
+        do {
+            _ = try await CopilotActions.execute(zip, in: app)
+            XCTFail("Destination appeared after the preview")
+        } catch {
+            XCTAssertFalse(app.isFileOperationActive)
+        }
+        XCTAssertEqual(try Data(contentsOf: target), Data("keep".utf8))
+        XCTAssertEqual(app.left.selection, [other.id])
     }
 
     func test_ZIPByPattern_PacksOnlyVisibleMatchesWithoutPriorSelection() async throws {

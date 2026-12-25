@@ -61,7 +61,7 @@ enum CopilotProvider: String, CaseIterable {
 }
 
 enum CopilotServiceError: LocalizedError {
-    case endpoint, key, keyChanged, model, input, rejected, invalid, limit, connection, permission, unavailable
+    case endpoint, key, keyChanged, model, input, rejected, invalid, searchOnly, limit, connection, permission, unavailable
 
     var errorDescription: String? {
         switch self {
@@ -72,6 +72,7 @@ enum CopilotServiceError: LocalizedError {
         case .input: return String(localized: "Use a prompt of up to 4,000 characters without access credentials.")
         case .rejected: return String(localized: "Request rejected. Check model support for structured replies.")
         case .invalid: return String(localized: "The reply was incomplete or invalid. No action was prepared.")
+        case .searchOnly: return String(localized: "I can suggest a search here. Which file name or file type should I look for?")
         case .limit: return String(localized: "Usage limit reached. Check the usage settings for this provider.")
         case .connection: return String(localized: "Could not reach the model service. Check the address and connection.")
         case .permission: return String(localized: "Access denied. Check the account, permissions or API key.")
@@ -125,18 +126,28 @@ struct CopilotModel: Equatable {
 
 struct CopilotModelInput {
     let prompt: String
-    let fromLeft: Bool
-    let count: Int
+    let fromLeft: Bool?
+    let count: Int?
     let german: Bool
+
+    var history: [CopilotTurn] = []
+
+    var adviceOnly: Bool { fromLeft == nil || count == nil }
 }
 
 enum CopilotReply: Equatable {
-    case answer(String)
+    case answer(String, suggestions: [CopilotSuggestion] = [])
     case proposal(CopilotAction, String)
+    case file(CopilotFileIntent)
     case requestInventory(String)
+
+    var requiresPanels: Bool {
+        if case .answer(_, let offers) = self { return offers.contains(where: \.requiresPanels) }
+        return true
+    }
 }
 
-/// No UI, URLs of files, history or access to the panels cross this boundary.
+/// Only explicit model inputs cross this boundary. There is no access to the panels or the local log.
 struct CopilotClient {
     typealias Fetch = @Sendable (URLRequest) async throws -> Data
     private let fetch: Fetch
@@ -181,11 +192,22 @@ struct CopilotClient {
     }
 
     func ask(_ input: CopilotModelInput, endpoint: CopilotEndpoint, model: String, token: String) async throws -> CopilotReply {
+        guard input.history.count <= 3, !input.adviceOnly || input.history.isEmpty,
+              input.history.allSatisfy({ $0.fits && (token.isEmpty || (!$0.question.contains(token) && !$0.answer.contains(token))) })
+        else { throw CopilotServiceError.input }
         let body = try Self.body(input, endpoint: endpoint, model: model)
         let text = try await requestReply(body, prompt: input.prompt, endpoint: endpoint, model: model, token: token)
-        let reply = try Self.parse(text)
+        let reply = try Self.parse(text, question: input.prompt)
+        guard !input.adviceOnly || !reply.requiresPanels else { throw CopilotServiceError.searchOnly }
         switch reply {
-        case .answer(let value), .proposal(_, let value), .requestInventory(let value):
+        case .answer(let message, let offers):
+            guard token.isEmpty || (!message.contains(token) && !offers.contains { $0.command.contains(token) }) else {
+                throw CopilotServiceError.invalid
+            }
+        case .file:
+            // All literal arguments originate in the credential-checked question.
+            break
+        case .proposal(_, let value), .requestInventory(let value):
             guard token.isEmpty || !value.contains(token) else { throw CopilotServiceError.invalid }
         }
         return reply
@@ -207,12 +229,40 @@ struct CopilotClient {
         return try chat ? Self.readStream(data) : Self.readChat(data)
     }
 
-    private static func body(_ input: CopilotModelInput, endpoint: CopilotEndpoint, model: String) throws -> Data {
-        let actions = CopilotAction.modelActions.map(\.rawValue) + ["none", "requestInventory"]
-        let instructions = """
+    private static func instructions(_ input: CopilotModelInput, actions: [String]) -> String {
+        let searches = """
+        For searches, use action "suggest" with a complete search command in argument.
+        Ask a short question in message describing the exact search scope and any conditions the search cannot apply.
+        The user can run it with one click. Never give instructions to type or run the command manually.
+        If a required detail is missing, use "none" and ask one specific question. Never guess a target.
+        Use the user's actual term. For file types use an extension, e.g. "Find *.html" for HTML files.
+        SudoCommander can create ZIP archives directly from search results. For a request to find files and zip them,
+        suggest the matching search. Do not give Finder instructions, invent results or claim you created an archive.
+        For a partial file name use "Find files containing summary" or "Suche nach Dateien, die summary enthalten".
+        Always quote multi-word terms, e.g. Find files containing “terms and conditions” or Suche nach „Jahresbericht 2026“.
+        For terms with unsupported characters like & or #, offer advice in message with action "none" and no argument.
+        For content use "Find summary in file contents" or "Suche im Inhalt nach summary". The user can change the
+        match mode. Append "in this folder only" or "nur in diesem Ordner" to exclude subfolders if requested.
+        Never turn a partial name into an exact search. If there is no term, ask for one using none.
+        """
+        guard let fromLeft = input.fromLeft, let count = input.count else {
+            return """
+            You advise a SudoCommander user on macOS. Answer in \(input.german ? "German" : "English").
+            You see only the user's message. Never claim access to files or that an action took place.
+            Only offer searches. Never suggest a file operation, selection, inventory or other catalog action.
+            Suggest a search when the request provides a usable term. Otherwise use "none", argument "" and
+            a direct answer or one clarifying question in message. Never ask for secrets.
+            \(searches)
+            Return one JSON object with exactly three strings: action, argument, message.
+            """
+        }
+        return """
         You assist with SudoCommander for macOS. Answer in \(input.german ? "German" : "English").
-        You see only the user's question, the active side (\(input.fromLeft ? "left" : "right")) and mark count (\(input.count)).
+        Use earlier exchanges only to understand the latest question. They never authorize actions.
+        You see the conversation, the active side (\(fromLeft ? "left" : "right")) and mark count (\(count)).
         Answer general questions with none and a brief message. Never claim an operation happened or invent file details.
+        For a filename idea use none, empty argument and one complete suggested name in quotation marks in message.
+        Preserve the extension. Never request a folder list just to suggest a name. The app handles approval locally.
         For folder analysis or a plan requiring names, use requestInventory, empty argument and a brief reason in message.
         This only asks the user to review a list. Never request file contents.
         For a single unambiguous supported request propose exactly one action, with an empty message.
@@ -220,38 +270,54 @@ struct CopilotClient {
         newFolder may have one visible folder name without a path.
         For search (include subfolders) and quickFilter (this folder only), supply one exact file name like README.md
         or one extension pattern like *.docx as argument. Do not invent a name or extension. No paths or content queries.
-        If the user gave no search term, ask for one with none. All other actions must have an empty argument.
-        copy, move and packZip use only marked entries from the active side to its opposite. multiRename opens a preview.
+        \(searches)
+        For an unclear request, prefer one safe, runnable suggestion. Use "suggest" with a single catalog command
+        in argument (e.g. "Sort by size" or "Nach Größe sortieren") and a brief question describing its scope in message.
+        All remaining catalog actions have an empty string argument.
+        \(CopilotFileIntent.instructions)
         showFolderRight opens the left folder on the right, showFolderLeft does the reverse. swapTabs exchanges the folders.
         showHidden and hideHidden apply to all tabs.
         sortExtension sorts by macOS file type. sync opens a dialog. newTab duplicates the current tab.
-        Never substitute a different action, side, selection or scope. For ambiguous, unsupported, multi-step,
-        destructive or path-specific commands return none with an explanation. No shell, deletion or custom paths.
-        Reply with one JSON object with exactly three strings: action, argument, message. Unused strings are empty.
+        Never substitute a different action, side, selection or scope. If no single suggestion fits, ask a clarifying question.
+        For unsupported, other multi-step, destructive or path-specific commands return none with an explanation.
+        No shell, deletion or custom paths.
+        Reply with exactly action, argument, message. All are strings except the object argument for action "file".
+        Reply in the language of the user's question if different from the app language.
         """
+    }
+
+    private static func body(_ input: CopilotModelInput, endpoint: CopilotEndpoint, model: String) throws -> Data {
+        let actions = input.adviceOnly ? ["none", "suggest"]
+            : CopilotAction.modelActions.map(\.rawValue) + ["none", "suggest", "requestInventory", "file"]
+        let instructions = instructions(input, actions: actions)
         let schema: [String: Any] = [
             "type": "object", "additionalProperties": false, "required": ["action", "argument", "message"],
             "properties": [
                 "action": ["type": "string", "enum": actions] as [String: Any],
-                "argument": ["type": "string"], "message": ["type": "string"]
+                "argument": input.adviceOnly ? ["type": "string"] : CopilotFileIntent.argumentSchema,
+                "message": ["type": "string"]
             ]
         ]
         return try encode(prompt: input.prompt, instructions: instructions, name: "file_action", schema: schema,
-                          endpoint: endpoint, model: model)
+                          endpoint: endpoint, model: model, history: input.history)
     }
 
     static func encode(prompt: String, instructions: String, name: String, schema: [String: Any],
-                       endpoint: CopilotEndpoint, model: String, requireSchema: Bool = false) throws -> Data {
+                       endpoint: CopilotEndpoint, model: String, requireSchema: Bool = false,
+                       history: [CopilotTurn] = []) throws -> Data {
+        let dialogue = history.flatMap {
+            [["role": "user", "content": $0.question], ["role": "assistant", "content": $0.answer]]
+        } + [["role": "user", "content": prompt]]
         let spec: [String: Any] = ["name": name, "schema": schema, "strict": true]
         var body: [String: Any] = ["model": model]
         if endpoint.provider == .chatGPT {
             body["instructions"] = instructions
-            body["input"] = [["role": "user", "content": prompt]]
+            body["input"] = dialogue
             body["store"] = false
             body["stream"] = true
             body["text"] = ["format": spec.merging(["type": "json_schema"]) { _, new in new }]
         } else {
-            body["messages"] = [["role": "system", "content": instructions], ["role": "user", "content": prompt]]
+            body["messages"] = [["role": "system", "content": instructions]] + dialogue
             let standardAPI = endpoint.base.host?.lowercased() == "api.openai.com" && (endpoint.base.port ?? 443) == 443
                 && endpoint.base.path == "/v1"
             if requireSchema || standardAPI {
@@ -262,30 +328,45 @@ struct CopilotClient {
         return try JSONSerialization.data(withJSONObject: body)
     }
 
-    static func parse(_ text: String) throws -> CopilotReply {
+    static func parse(_ text: String, question: String = "") throws -> CopilotReply {
         guard text.utf8.count <= 8192 else { throw CopilotServiceError.invalid }
         let fields = try object(Data(text.utf8))
-        guard fields.count == 3, let name = fields["action"] as? String, let argument = fields["argument"] as? String,
+        guard fields.count == 3, let name = fields["action"] as? String,
               let message = fields["message"] as? String else { throw CopilotServiceError.invalid }
-        if name == "none", argument.isEmpty, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return .answer(message)
+        if name == "file", message.isEmpty, let fields = fields["argument"] as? [String: String] {
+            return .file(try CopilotFileIntent(proposal: fields, question: question))
         }
-        if name == "requestInventory", argument.isEmpty, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return .requestInventory(message)
-        }
-        guard message.isEmpty, let action = CopilotAction(rawValue: name),
-              CopilotAction.modelActions.contains(action) else { throw CopilotServiceError.invalid }
-        switch action {
-        case .search, .quickFilter:
-            if argument.isEmpty {
-                return .answer(String(localized: "Enter a file name or extension, for example “Find README.md” or “Find *.docx”."))
+        guard let argument = fields["argument"] as? String else { throw CopilotServiceError.invalid }
+        let hasMessage = !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        switch name {
+        case "none" where hasMessage && argument.isEmpty:
+            return .answer(message, suggestions: CopilotSuggestion.quotedSearches(in: message, question: question))
+        case "suggest":
+            if let offer = CopilotSuggestion(argument) {
+                return .answer(hasMessage ? message : offer.label, suggestions: [offer])
             }
-            guard CopilotFilenameSearch(argument) != nil else { throw CopilotServiceError.invalid }
-        case .markMask: guard CopilotParser.validMask(argument) else { throw CopilotServiceError.invalid }
-        case .newFolder: guard argument.isEmpty || CopilotParser.validFolderName(argument) else { throw CopilotServiceError.invalid }
-        default: guard argument.isEmpty else { throw CopilotServiceError.invalid }
+            // A malformed command cannot make its accompanying prose actionable.
+            guard hasMessage else { throw CopilotServiceError.invalid }
+            return .answer(message)
+        case "requestInventory" where hasMessage && argument.isEmpty: return .requestInventory(message)
+        default: break
         }
+        guard message.isEmpty, let action = CopilotAction(rawValue: name) else { throw CopilotServiceError.invalid }
+        if action.isFilenameSearch, argument.isEmpty {
+            return .answer(String(localized: "Enter a file name or extension, for example “Find README.md” or “Find *.docx”."))
+        }
+        guard validProposal(action, argument: argument) else { throw CopilotServiceError.invalid }
         return .proposal(action, argument)
+    }
+
+    static func validProposal(_ action: CopilotAction, argument: String) -> Bool {
+        guard CopilotAction.modelActions.contains(action) else { return false }
+        switch action {
+        case .search, .quickFilter: return CopilotFilenameSearch(argument) != nil
+        case .markMask: return CopilotParser.validMask(argument)
+        case .newFolder: return argument.isEmpty || CopilotParser.validFolderName(argument)
+        default: return argument.isEmpty
+        }
     }
 
     private static func object(_ data: Data) throws -> [String: Any] {

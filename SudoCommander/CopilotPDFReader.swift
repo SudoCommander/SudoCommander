@@ -30,13 +30,13 @@ enum CopilotPDFReader {
                     return
                 }
                 let number = index + 1
-                if let text = page.string, !text.allSatisfy(\.isWhitespace) {
+                if let text = page.string, CopilotReadBuffer.hasUsableText(text) {
                     output.warn(String(localized: "The PDF text layer can contain invisible text. Check the excerpts before sending."))
                     output.add(String(localized: "Page \(number)"), text)
                     return
                 }
                 guard ocr else {
-                    output.warn(String(localized: "Pages without text were skipped. Local OCR is off."))
+                    output.skipPageWithoutOCR()
                     return
                 }
                 guard attempts < recognitionPages else {
@@ -44,7 +44,7 @@ enum CopilotPDFReader {
                     return
                 }
                 attempts += 1
-                guard let image = image(of: page), let text = try? recognizePage(image), !text.isEmpty else {
+                guard let image = image(of: page), let text = try? recognizePage(image), CopilotReadBuffer.hasUsableText(text) else {
                     try Task.checkCancellation()
                     output.warn(String(localized: "Local OCR could not read some pages."))
                     return

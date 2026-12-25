@@ -1,6 +1,6 @@
 # Installing SudoCommander
 
-SudoCommander 0.10.2 beta requires **Apple Silicon** and **macOS 14
+SudoCommander 0.10.4 beta requires **Apple Silicon** and **macOS 14
 (Sonoma) or later**. The app runs natively on arm64. Intel Macs are
 unsupported. You can manage files and use local Copilot commands without
 an account.
@@ -11,7 +11,7 @@ If you already have SudoCommander open, save changes, finish transfers
 and quit it first.
 
 1. Download `SudoCommander.dmg` from the
-   [0.10.2 release page](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.2).
+   [0.10.4 release page](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.4).
    You can download it without signing in to GitHub. The source archives
    contain project files only.
 2. Compare the SHA-256 checksum on the release page with your download.
@@ -21,7 +21,7 @@ and quit it first.
    and wait for the copy to finish. Eject the image in Finder.
 4. Open **SudoCommander** from Applications. If macOS asks whether to open
    the downloaded app, check its name and source before choosing **Open**.
-   Check that **SudoCommander → About SudoCommander** shows **0.10.2 beta**.
+   Check that **SudoCommander → About SudoCommander** shows **0.10.4 beta**.
 
 **If macOS cannot verify the app or blocks it, stop.** Check the release
 notes, download source and [signature](SECURITY.md#signing-of-the-release-builds).
@@ -51,7 +51,7 @@ confirm the restart.
 
 By default the app checks GitHub at launch. The banner opens a download
 or release page in your browser. The check compares version numbers
-such as `0.10.2` and ignores the internal build number. The check runs
+such as `0.10.4` and ignores the internal build number. The check runs
 without GitHub credentials. If your Mac is offline or GitHub is
 unavailable, the app skips the notification.
 [Network connections](SECURITY.md#network-connections) explains how to

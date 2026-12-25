@@ -41,6 +41,8 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
     let documents = CopilotDocuments()
     private var documentUpdates: AnyCancellable?
     @Published private(set) var isDocumentMode = false
+    @Published private var staleDocuments = false
+    private var requiresExplicitFileSelection = false
     @Published var stage = CopilotAnalysisStage.scope
     @Published private(set) var inventory: CopilotInventory?
     @Published private(set) var plan: CopilotChangePlan?
@@ -65,12 +67,13 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
         }
     }
 
-    private(set) var fromLeft = true
-    private(set) var source = URL(fileURLWithPath: "/")
-    private(set) var destination = URL(fileURLWithPath: "/")
-    private var selected: [FileItem] = []
-    private var chosen: FileItem?
-    private var context: CopilotContext?
+    private var panels: Panels?
+    var fromLeft: Bool { panels?.context.fromLeft ?? true }
+    var source: URL { panels?.source ?? URL(fileURLWithPath: "/") }
+    var destination: URL { panels?.destination ?? source }
+    private var selected: [FileItem] { panels?.selected ?? [] }
+    private var chosen: FileItem? { panels?.chosen }
+    private var context: CopilotContext? { panels?.context }
     private(set) var boundRecipient: CopilotAnalysisRecipient?
     private var work: Task<Void, Never>?
     private var revision = UUID()
@@ -118,11 +121,15 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
         let text = input.lowercased()
         let multi = text.range(of: #"\b(und|dann|danach|then|and)\b"#, options: .regularExpression) != nil
         if let command, command != .invalid { return false }
+        // An unfamiliar phrasing of copy-as still needs only the typed
+        // request. Leave concrete folder and multi-file plans on this route.
+        if multi, command == nil, CopilotFileIntent.isSingleFileTask(text) { return false }
         let planning = #"\b(kopiere|verschiebe|benenne|erstelle|lege|copy|move|rename|create|plan|plane)\b"#
         if multi, text.range(of: planning, options: .regularExpression) != nil { return true }
         let subject = #"\b(ordner[n]?|verzeichni(?:s|sse|ssen)|dateien|auswahl|folders?|director(?:y|ies)|files|selection)\b"#
-        let intent = #"\b(analys\w*|analyz\w*|untersuche|was|worum|welche|übersicht|inhalt|beschreibe|fasse|zusammenfassung|"#
-            + #"größte|ordne|sortiere|organisiere|zeige|what|which|inspect|describe|summari\w*|contents|largest|organi[sz]e|sort|list)\b"#
+        let intent = #"\b(analys\w*|analyz\w*|untersuche|was|worum|welche[rnms]?|übersicht|inhalt|beschreibe|fasse|zusammenfassung|"#
+            + #"größte[rnms]?|ordne|sortiere|organisiere|zeige|what|which|inspect|describe|"#
+            + #"summari\w*|contents|largest|organi[sz]e|sort|list)\b"#
         return text.range(of: subject, options: .regularExpression) != nil
             && text.range(of: intent, options: .regularExpression) != nil
     }
@@ -135,14 +142,7 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
         self.app = app
         isDocumentMode = documentMode
         self.question = question
-        let active = app.activePanel
-        context = CopilotActions.context(app)
-        fromLeft = app.activeSide == .left
-        source = active.currentURL
-        destination = app.inactivePanel.currentURL
-        selected = active.items.filter { !$0.isParentEntry && active.selection.contains($0.id) }
-        let folder = selected.count == 1 ? selected.first : (selected.isEmpty ? active.cursorItem : nil)
-        chosen = folder?.kind == .directory && folder?.isRecursiveSearchResult == false ? folder : nil
+        panels = Panels(app)
         boundRecipient = session?.analysisRecipient
         recursive = false
         if documentMode {
@@ -151,7 +151,9 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
             scope = defaultScope == .both ? .both : .active
         }
         app.copilotAnalysis = self
-        if context?.isAvailable != true {
+        if documentMode && context?.isAvailable != true {
+            requireDocumentRefresh(unavailable: true)
+        } else if context?.isAvailable != true {
             notice = String(localized: "Open two local folders and finish any recursive search first.")
         } else if let request {
             notice = request
@@ -161,7 +163,7 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
     }
 
     var canScan: Bool {
-        guard stage == .scope, !busy, context?.isAvailable == true else { return false }
+        guard stage == .scope, !busy, !needsDocumentRefresh, context?.isAvailable == true else { return false }
         switch scope {
         case .both: return source != destination
         case .selection: return !selected.isEmpty && selected.count == context?.selectionCount
@@ -188,14 +190,51 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
 
     func checkContext() throws {
         try Task.checkCancellation()
-        guard let app, app.copilotAnalysis === self, let context, context.isAvailable,
+        guard let app, app.copilotAnalysis === self, let context, context.isAvailable, !needsDocumentRefresh,
               !app.isFileOperationActive, !app.isDeepCompareActive, app.onboardingStepIndex == nil,
               CopilotActions.context(app) == context else { throw CopilotAnalysisError.stale }
         guard boundRecipient == session?.analysisRecipient else { throw CopilotAnalysisError.changedRecipient }
         if scope == .folder, selected.isEmpty, app.activePanel.cursorItem != chosen { throw CopilotAnalysisError.stale }
     }
 
-    func scan() { beginScan(sendList: false) }
+    func scan() {
+        if isDocumentMode {
+            guard !busy, stage == .scope, renewDocumentPanels() else { return }
+        }
+        beginScan(sendList: false)
+    }
+
+    /// Renew the listing generation only before listing or while preparing the
+    /// first preview. At the file step revalidate() checks the full inventory.
+    /// Never rebind reviewed excerpts, model submissions or file operations.
+    private func renewDocumentPanels() -> Bool {
+        guard !needsDocumentRefresh, let app, app.copilotAnalysis === self else { return false }
+        let current = Panels(app)
+        guard current.context.isAvailable, panels?.matches(current, for: scope) == true else {
+            requireDocumentRefresh(unavailable: !current.context.isAvailable)
+            return false
+        }
+        panels = current
+        return true
+    }
+
+    func startDocumentRead(_ snapshot: CopilotInventory, read: @escaping @MainActor (CopilotAnalysis) async throws -> Void) {
+        guard !busy, isDocumentMode, stage == .files, inventory == snapshot, renewDocumentPanels() else { return }
+        start { state in
+            try await state.revalidate(snapshot)
+            try await read(state)
+        }
+    }
+
+    /// A listing can reload during a long OCR pass. Only accept its results
+    /// after a new scan of the same scope, before showing any excerpts.
+    func finishDocumentRead(_ snapshot: CopilotInventory) async throws {
+        try Task.checkCancellation()
+        guard isDocumentMode, stage == .files, inventory == snapshot, let app else { throw CopilotAnalysisError.stale }
+        if context == CopilotActions.context(app) { return try checkContext() }
+        guard renewDocumentPanels() else { throw CopilotAnalysisError.stale }
+        try await revalidate(snapshot)
+    }
 
     private func beginScan(sendList: Bool) {
         guard canScan else {
@@ -241,7 +280,7 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
         notice = ""
         isDocumentMode = true
         stage = .files
-        documents.prepare(snapshot)
+        documents.prepare(snapshot, preselect: !requiresExplicitFileSelection)
     }
 
     func propose(_ proposal: CopilotChangePlan) throws {
@@ -326,6 +365,80 @@ final class CopilotAnalysis: ObservableObject, Identifiable {
 }
 
 extension CopilotAnalysis {
+    private struct Panels {
+        let context: CopilotContext
+        let source: URL
+        let destination: URL
+        let sourceID: DirectoryWatcher.Identity?
+        let destinationID: DirectoryWatcher.Identity?
+        let selected: [FileItem]
+        let chosen: FileItem?
+
+        @MainActor init(_ app: AppViewModel) {
+            let active = app.activePanel
+            context = CopilotActions.context(app)
+            source = active.currentURL
+            destination = app.inactivePanel.currentURL
+            sourceID = active.directoryWatcher?.identity
+            destinationID = app.inactivePanel.directoryWatcher?.identity
+            selected = active.items.filter { !$0.isParentEntry && active.selection.contains($0.id) }
+            let folder = selected.count == 1 ? selected.first : (selected.isEmpty ? active.cursorItem : nil)
+            chosen = folder?.kind == .directory && folder?.isRecursiveSearchResult == false ? folder : nil
+        }
+
+        func matches(_ current: Self, for scope: CopilotInventoryScope) -> Bool {
+            guard context.fromLeft == current.context.fromLeft, source == current.source, sourceID == current.sourceID else {
+                return false
+            }
+            switch scope {
+            case .active: return true
+            case .both: return destination == current.destination && destinationID == current.destinationID
+            case .selection: return selected == current.selected
+            case .folder: return selected == current.selected && chosen == current.chosen
+            }
+        }
+    }
+
+    private var canRefreshDocuments: Bool {
+        isDocumentMode && [.scope, .files, .excerpts].contains(stage)
+    }
+
+    var needsDocumentRefresh: Bool { canRefreshDocuments && staleDocuments }
+
+    private func requireDocumentRefresh(unavailable: Bool = false) {
+        if inventory != nil { requiresExplicitFileSelection = true }
+        staleDocuments = true
+        documents.invalidateApproval()
+        notice = unavailable
+            ? String(localized:
+                "Wait for both local folders to finish loading, then refresh the document scope. Close any subfolder search first.")
+            : String(localized: "The files or panels changed. Refresh the document scope and check the file list again.")
+    }
+
+    /// Capture the current panels for review. Keep the question, scope and
+    /// original recipient, but never carry file IDs or consent to a new list.
+    func refreshDocumentScope() {
+        guard needsDocumentRefresh, !busy, !running, let app, app.copilotAnalysis === self else { return }
+        guard boundRecipient == session?.analysisRecipient else {
+            notice = CopilotAnalysisError.changedRecipient.localizedDescription
+            return
+        }
+        let discarded = inventory != nil
+        invalidateScope()
+        panels = Panels(app)
+        guard context?.isAvailable == true, !app.isFileOperationActive, !app.isDeepCompareActive,
+              app.onboardingStepIndex == nil else {
+            requireDocumentRefresh(unavailable: true)
+            return
+        }
+        staleDocuments = false
+        notice = discarded
+            ? String(localized: "The previous file selection, excerpts and approvals were cleared. Check the document scope again.")
+            : String(localized: "Document scope refreshed. Check the folders and marked items before showing the file list.")
+    }
+}
+
+extension CopilotAnalysis {
     func changeScope() {
         guard !busy else { return }
         invalidateScope()
@@ -338,6 +451,7 @@ extension CopilotAnalysis {
 
     private func invalidateScope() {
         guard !running else { return }
+        if isDocumentMode && inventory != nil { requiresExplicitFileSelection = true }
         stopWork()
         plan = nil
         inventory = nil
@@ -362,12 +476,10 @@ extension CopilotAnalysis {
     private func reset() {
         invalidateScope()
         isDocumentMode = false
-        context = nil
+        staleDocuments = false
+        requiresExplicitFileSelection = false
+        panels = nil
         boundRecipient = nil
-        selected = []
-        chosen = nil
-        source = URL(fileURLWithPath: "/")
-        destination = source
         progress = 0
         question = ""
     }
@@ -434,7 +546,11 @@ extension CopilotAnalysis {
                     self.plan = nil
                     self.stage = self.isDocumentMode ? .results : .review
                 }
-                self.notice = (error as? LocalizedError)?.errorDescription ?? CopilotServiceError.connection.localizedDescription
+                if self.canRefreshDocuments, case CopilotAnalysisError.stale = error {
+                    self.requireDocumentRefresh()
+                } else {
+                    self.notice = (error as? LocalizedError)?.errorDescription ?? CopilotServiceError.connection.localizedDescription
+                }
             }
             guard self.revision == stamp else { return }
             self.work = nil

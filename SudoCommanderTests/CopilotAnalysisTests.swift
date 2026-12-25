@@ -345,16 +345,293 @@ final class CopilotAnalysisTests: XCTestCase {
 }
 
 extension CopilotAnalysisTests {
+    func test_DocumentList_UnchangedScopeAfterReloadCanBeScannedAgain() async throws {
+        try await connect()
+        session.draft = "Summarize these documents"
+        session.openDocuments()
+        analysis.recursive = true
+        let recipient = analysis.boundRecipient
+        await app.left.load()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.stage, .files, analysis.notice)
+        XCTAssertEqual(analysis.inventory?.entries.map(\.relativePath), ["Handout.pdf"])
+        XCTAssertEqual(analysis.boundRecipient, recipient)
+        XCTAssertEqual(analysis.question, "Summarize these documents")
+        XCTAssertTrue(analysis.recursive)
+        XCTAssertTrue(analysis.documents.sources.isEmpty)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_DocumentScope_InitiallyLoadingNeedsExplicitRefreshAndSeparateScan() async throws {
+        app.left.isLoading = true
+        session.openDocuments()
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertFalse(analysis.canScan)
+        analysis.refreshDocumentScope()
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        app.left.isLoading = false
+        analysis.refreshDocumentScope()
+        XCTAssertFalse(analysis.needsDocumentRefresh)
+        XCTAssertTrue(analysis.canScan)
+        XCTAssertNil(analysis.inventory)
+        XCTAssertFalse(analysis.busy)
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.stage, .files, analysis.notice)
+    }
+
+    func test_DocumentScope_ChangedMarksNeverWidenToTheWholeFolder() async throws {
+        let row = try XCTUnwrap(app.left.items.first { $0.name == "Handout.pdf" })
+        app.left.setSelection([row.id])
+        session.openDocuments()
+        XCTAssertEqual(analysis.scope, .selection)
+        app.left.clearSelection()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertNil(analysis.inventory)
+        analysis.refreshDocumentScope()
+        XCTAssertEqual(analysis.selectionCount, 0)
+        XCTAssertEqual(analysis.scope, .selection)
+        XCTAssertFalse(analysis.canScan)
+        analysis.scan()
+        XCTAssertNil(analysis.inventory)
+        XCTAssertFalse(analysis.busy)
+    }
+
+    func test_DocumentFiles_ReloadWithIdenticalInventoryReadsOnlyTheManualSelection() async throws {
+        app.left.autoReloadSuspended = true
+        defer { app.left.autoReloadSuspended = false }
+        let note = source.appendingPathComponent("Note.txt")
+        try Data("Only this".utf8).write(to: note)
+        await app.left.load()
+        session.openDocuments()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        let documents = analysis.documents
+        let chosen = try XCTUnwrap(documents.files.first { $0.url == note })
+        documents.selectedFiles = [chosen.id]
+        await app.left.load()
+        documents.read()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.stage, .excerpts, analysis.notice)
+        XCTAssertEqual(documents.sources.map(\.text), ["Only this"])
+        XCTAssertEqual(documents.selectedFiles, [chosen.id])
+        XCTAssertEqual(documents.readCount, 1)
+        XCTAssertFalse(documents.approved)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_ManualDocumentSelection_SurvivesVerifiedReloadInOtherScopes() async throws {
+        app.left.autoReloadSuspended = true
+        defer { app.left.autoReloadSuspended = false }
+        let sub = source.appendingPathComponent("Cases", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: false)
+        for folder in [try XCTUnwrap(source), sub] {
+            try Data("Chosen".utf8).write(to: folder.appendingPathComponent("Chosen.txt"))
+            try Data("Excluded".utf8).write(to: folder.appendingPathComponent("Excluded.txt"))
+        }
+        await app.left.load()
+        for scope in [CopilotInventoryScope.selection, .folder, .both] {
+            let names = scope == .folder ? ["Cases"] : ["Chosen.txt", "Excluded.txt"]
+            app.left.selection = Set(app.left.items.filter { names.contains($0.name) }.map(\.id))
+            session.openDocuments()
+            analysis.scope = scope
+            analysis.scan()
+            try await waitFor { !self.analysis.busy }
+            let documents = analysis.documents
+            let chosen = try XCTUnwrap(documents.files.first { $0.url.lastPathComponent == "Chosen.txt" })
+            documents.selectedFiles = [chosen.id]
+            await app.left.load()
+            await app.right.load()
+            documents.read()
+            try await waitFor { !self.analysis.busy }
+            XCTAssertEqual(analysis.stage, .excerpts, analysis.notice)
+            XCTAssertEqual(documents.sources.map(\.text), ["Chosen"])
+            XCTAssertFalse(documents.approved)
+            analysis.cancel()
+        }
+    }
+
+    func test_DocumentChangeScope_DoesNotPreselectAReplacementList() async throws {
+        app.left.autoReloadSuspended = true
+        defer { app.left.autoReloadSuspended = false }
+        try Data("Two".utf8).write(to: source.appendingPathComponent("Two.txt"))
+        await app.left.load()
+        session.openDocuments()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        let documents = analysis.documents
+        XCTAssertEqual(documents.selectedFiles.count, 2)
+        documents.selectedFiles = [try XCTUnwrap(documents.files.first?.id)]
+        try Data("Three".utf8).write(to: source.appendingPathComponent("Three.txt"))
+        analysis.changeScope()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(documents.files.count, 3)
+        XCTAssertTrue(documents.selectedFiles.isEmpty)
+        XCTAssertFalse(documents.approved)
+        XCTAssertFalse(documents.canRead)
+    }
+
+    func test_DocumentRefresh_ChangedInventoryNeverRechecksAllDocuments() async throws {
+        app.left.autoReloadSuspended = true
+        defer { app.left.autoReloadSuspended = false }
+        session.openDocuments()
+        analysis.question = "Summarize my selection"
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        let documents = analysis.documents
+        XCTAssertEqual(documents.selectedFiles.count, 1)
+        try Data("New".utf8).write(to: source.appendingPathComponent("New.txt"))
+        await app.left.load()
+        documents.read()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertTrue(documents.sources.isEmpty)
+        analysis.refreshDocumentScope()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(documents.files.count, 2)
+        XCTAssertTrue(documents.selectedFiles.isEmpty)
+        XCTAssertFalse(documents.canRead)
+        XCTAssertFalse(documents.approved)
+        XCTAssertEqual(analysis.question, "Summarize my selection")
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_DocumentFiles_ChangedPanelRequiresReviewBeforeListingTheNewFolder() async throws {
+        session.openDocuments()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.stage, .files, analysis.notice)
+        app.activate(.right)
+        analysis.documents.read()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertTrue(analysis.documents.sources.isEmpty)
+        analysis.refreshDocumentScope()
+        XCTAssertEqual(analysis.stage, .scope)
+        XCTAssertEqual(analysis.source.path, target.path)
+        XCTAssertTrue(analysis.documents.files.isEmpty)
+        XCTAssertTrue(analysis.documents.selectedFiles.isEmpty)
+        XCTAssertNil(analysis.inventory)
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.documents.files.map(\.relativePath), ["NotIncluded.txt"], analysis.notice)
+    }
+
+    func test_DocumentExcerpts_ReplacementClearsApprovalAndRefreshDoesNotReadOrSend() async throws {
+        try await connect()
+        app.right.autoReloadSuspended = true
+        defer { app.right.autoReloadSuspended = false }
+        app.activate(.right)
+        let document = target.appendingPathComponent("NotIncluded.txt")
+        try Data("Original".utf8).write(to: document)
+        await app.right.load()
+        session.openDocuments()
+        analysis.question = "What does this document say?"
+        analysis.recursive = true
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        let documents = analysis.documents
+        documents.read()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertEqual(analysis.stage, .excerpts, analysis.notice)
+        documents.approved = true
+        XCTAssertTrue(documents.canSubmit)
+        try Data("Replacement".utf8).write(to: document, options: .atomic)
+        documents.submit()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertTrue(analysis.needsDocumentRefresh, analysis.notice)
+        XCTAssertFalse(documents.approved)
+        let recipient = analysis.boundRecipient
+        analysis.refreshDocumentScope()
+        XCTAssertEqual(analysis.boundRecipient, recipient)
+        XCTAssertEqual(analysis.question, "What does this document say?")
+        XCTAssertEqual(analysis.scope, .active)
+        XCTAssertTrue(analysis.recursive)
+        XCTAssertTrue(analysis.canScan)
+        XCTAssertEqual(analysis.stage, .scope)
+        XCTAssertFalse(analysis.needsDocumentRefresh)
+        XCTAssertTrue(documents.sources.isEmpty && documents.files.isEmpty)
+        XCTAssertTrue(documents.selectedSources.isEmpty && documents.selectedFiles.isEmpty)
+        XCTAssertFalse(documents.canSubmit)
+        XCTAssertNil(analysis.inventory)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_DocumentRefresh_CannotRebindToAnotherModel() async throws {
+        try await connect()
+        app.left.isLoading = true
+        session.openDocuments()
+        let recipient = analysis.boundRecipient
+        app.left.isLoading = false
+        session.model = "different-model"
+        analysis.refreshDocumentScope()
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertEqual(analysis.boundRecipient, recipient)
+        XCTAssertFalse(analysis.canScan)
+        XCTAssertEqual(analysis.notice, CopilotAnalysisError.changedRecipient.localizedDescription)
+    }
+
+    func test_VisibleAnalysisOffers_RebuildAfterPanelReloadWithoutReadingOrSending() async throws {
+        try await connect()
+        analysis.defaultScope = .both
+        analysis.skipReview = true
+        XCTAssertTrue(analysis.skipReview)
+        for phrase in ["Analyze the folder", "Fasse die PDFs zusammen"] {
+            session.draft = phrase
+            try await waitFor { self.session.offersAnalysis || self.session.offersDocuments }
+            await app.left.load()
+            app.toggleActivePanel()
+            try await Task.sleep(for: .milliseconds(260))
+            XCTAssertEqual(session.offersAnalysis, phrase == "Analyze the folder", phrase)
+            XCTAssertEqual(session.offersDocuments, phrase == "Fasse die PDFs zusammen", phrase)
+            XCTAssertTrue(session.canSubmit, phrase)
+            XCTAssertNil(app.copilotAnalysis)
+            XCTAssertNil(analysis.inventory)
+            XCTAssertTrue(analysis.documents.files.isEmpty)
+        }
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
     func test_CancellingFolderReviewKeepsUnsentDraftReadyWithoutContactingModel() async throws {
         try await connect()
         session.draft = "Analyze the folder"
         try await waitFor { self.session.offersAnalysis }
         session.submit()
+        await app.left.load()
         analysis.cancel()
         XCTAssertEqual(session.draft, "Analyze the folder")
         try await Task.sleep(for: .milliseconds(260))
         XCTAssertTrue(session.offersAnalysis)
         XCTAssertTrue(session.canSubmit)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_CancellingDocumentReviewAfterReload_OffersANewReviewWithoutReusingFiles() async throws {
+        session.draft = "Fasse die PDFs zusammen"
+        try await waitFor { self.session.offersDocuments }
+        session.submit()
+        analysis.scan()
+        try await waitFor { !self.analysis.busy }
+        XCTAssertFalse(analysis.documents.files.isEmpty)
+        await app.left.load()
+        analysis.cancel()
+        try await waitFor { self.session.offersDocuments || !self.session.hint.isEmpty }
+        XCTAssertTrue(session.offersDocuments)
+        XCTAssertTrue(session.canSubmit)
+        XCTAssertTrue(analysis.documents.files.isEmpty)
+        XCTAssertFalse(analysis.documents.approved)
+        XCTAssertNil(app.copilotAnalysis)
         let bodies = await server.bodies
         XCTAssertTrue(bodies.isEmpty)
     }

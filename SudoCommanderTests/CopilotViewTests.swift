@@ -29,7 +29,7 @@ final class CopilotViewTests: XCTestCase {
 
     func test_Menu_GroupsEveryLocalActionExactlyOnce() {
         let actions = CopilotMenuGroup.allCases.flatMap(\.actions)
-        XCTAssertEqual(actions.count, 28)
+        XCTAssertEqual(actions.count, 32)
         XCTAssertEqual(actions.count, Set(actions).count)
         XCTAssertEqual(Set(actions), Set(CopilotAction.allCases))
     }
@@ -127,13 +127,14 @@ final class CopilotViewTests: XCTestCase {
         window.contentView = host
         defer { window.orderOut(nil) }
         copilot.toggle(app)
+        for _ in 0..<150 where copilot.busy { try await Task.sleep(for: .milliseconds(20)) }
         copilot.directMode = true
         let german = Bundle(for: AppViewModel.self).preferredLocalizations.first == "de"
         copilot.draft = german ? "markiere kapitel 6" : "select kapitel 6"
         copilot.submit()
         for _ in 0..<150 where copilot.busy { try await Task.sleep(for: .milliseconds(20)) }
         try await updateLayout(host)
-        XCTAssertTrue(copilot.accountPending)
+        XCTAssertFalse(copilot.accountPending)
         XCTAssertTrue(left.selection.isEmpty)
         XCTAssertEqual(copilot.fileChoices.count, 2)
         let editor = try XCTUnwrap(descendants(CopilotTextView.self, in: host).first)
@@ -156,7 +157,7 @@ final class CopilotViewTests: XCTestCase {
         copilot.selectFile(choice)
         for _ in 0..<150 where copilot.busy { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(left.items.filter { left.selection.contains($0.id) }.map(\.name), ["Kapitel_06.md"])
-        XCTAssertEqual(fixture.readCount, 0)
+        XCTAssertEqual(fixture.readCount, 1)
         copilot.toggle(app)
     }
 
@@ -251,6 +252,7 @@ final class CopilotViewTests: XCTestCase {
     private func checkArgumentEditor(_ host: NSView, app: AppViewModel, copilot: CopilotSession) async throws {
         copilot.clear()
         let marked = try XCTUnwrap(app.right.items.first { $0.name == "Example.txt" })
+        app.right.setCursor(marked.id)
         app.right.setSelection([marked.id])
         let displayed = CopilotCopyButton(direct: true, source: .right, context: CopilotActions.context(app))
         XCTAssertTrue(displayed.enabled)
@@ -262,7 +264,9 @@ final class CopilotViewTests: XCTestCase {
         try await updateLayout(host)
         app.right.setSelection([])
         let cleared = CopilotCopyButton(direct: true, source: .right, context: CopilotActions.context(app))
-        XCTAssertFalse(cleared.enabled)
+        XCTAssertTrue(cleared.enabled)
+        XCTAssertTrue(cleared.help.contains(marked.name))
+        XCTAssertFalse(displayed.matches(cleared, for: .copy))
         XCTAssertNotEqual(cleared, displayed)
         XCTAssertFalse(displayed.matches(cleared, for: .markMask))
         let input = try XCTUnwrap(descendants(CopilotTextView.self, in: host).first)

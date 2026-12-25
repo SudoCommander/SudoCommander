@@ -530,7 +530,13 @@ final class PanelFeedbackTests: XCTestCase {
             XCTAssertTrue(model.activePanel.selection.isEmpty)
         }
         try await waitUntil(seconds: 3) { CopilotActions.context(model).isAvailable }
-        guard case .blocked(let reason) = await CopilotActions.parse("Copy", in: model) else { return XCTFail("Copy needs marks") }
+        guard case .blocked(let missing) = await CopilotActions.parse("Copy", in: model) else {
+            return XCTFail("An empty folder has neither a cursor file nor a selection")
+        }
+        XCTAssertEqual(missing, CopilotFailure.copySource.localizedDescription)
+        guard case .blocked(let reason) = await CopilotActions.parse("Copy selection", in: model) else {
+            return XCTFail("An explicit selection still needs marks")
+        }
         XCTAssertEqual(reason, String(localized: "Mark the files or folders first."))
         XCTAssertEqual(model.statusMessage, String(localized: "Ready"))
     }

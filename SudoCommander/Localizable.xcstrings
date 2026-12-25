@@ -1,6 +1,198 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Switch Panel": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Panel wechseln" } } }
+    },
+    "The original stays unchanged.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Das Original bleibt unverändert." } } }
+    },
+    "Which file? Mark one file or place the cursor on it.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Welche Datei meinst du? Markiere eine Datei oder setze den Cursor darauf." } } }
+    },
+    "You asked for %lld files. %lld are marked.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Du möchtest %lld Dateien verwenden. Markiert sind %lld." } } }
+    },
+    "I can’t find “%@” in the active panel.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "„%@“ ist im aktiven Panel nicht zu sehen." } } }
+    },
+    "Which result? Select the file and refer to it as the current file.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Welches Ergebnis meinst du? Wähle die Datei aus und sage „die aktuelle Datei“." } } }
+    },
+    "Use F4 to open this file in its default app.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Öffne diese Datei mit F4 in der zugehörigen App." } } }
+    },
+    "Select “%@” in the other panel to review the rename.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Wähle „%@“ im anderen Panel aus, um den neuen Namen zu prüfen." } } }
+    },
+    "Renaming…": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Umbenennen läuft …" } } }
+    },
+    "Which new name should I use? Ask for one filename with the same extension.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Welchen neuen Namen soll ich verwenden? Bitte um einen einzelnen Vorschlag mit derselben Dateiendung." } } }
+    },
+    "Which file should I rename? Mark one file or place the cursor on it.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Welche Datei soll ich umbenennen? Markiere genau eine Datei oder setze den Cursor darauf." } } }
+    },
+    "This name was suggested for “%@”. Select that file.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Der Vorschlag gilt für „%@“. Wähle diese Datei aus." } } }
+    },
+    "Move the cursor to a file or press Space to mark several items.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Setze den Cursor auf eine Datei oder markiere mehrere Einträge mit der Leertaste." } } }
+    },
+    "Place the cursor on one file or mark exactly one file to copy.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Setze den Cursor auf die zu kopierende Datei oder markiere genau eine Datei." } } }
+    },
+    "Copy “%@” to the other panel now": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "„%@“ jetzt ins andere Panel kopieren" } } }
+    },
+    "Preview copying “%@” to the other panel": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Kopieren von „%@“ ins andere Panel prüfen" } } }
+    },
+    "Summarize each document separately and cite the relevant excerpts.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Fasse jedes Dokument einzeln zusammen und belege die Aussagen mit den passenden Textstellen." } } }
+    },
+    "Refresh Document Scope": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Dokumentbereich aktualisieren" } } }
+    },
+    "Refreshing clears the current selection and excerpts. Your question stays.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Beim Aktualisieren werden die Auswahl und die Auszüge verworfen. Deine Frage bleibt erhalten." } } }
+    },
+    "Where should Copilot look for documents?": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Wo soll der Copilot nach Dokumenten suchen?" } } }
+    },
+    "What should Copilot find out?": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Was möchtest du über die Dokumente wissen?" } } }
+    },
+    "You can edit your question when you review the excerpts.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Du kannst die Frage beim Prüfen der Auszüge noch ändern." } } }
+    },
+    "Local preview only": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Nur lokale Vorschau" } } }
+    },
+    "For a report, close this window, load your ChatGPT account and reopen Analyze Documents.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Für einen Bericht schließe dieses Fenster, lade dein ChatGPT-Konto und öffne „Dokumente analysieren“ erneut." } } }
+    },
+    "For a report, connect a model in Copilot Settings before choosing documents.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Für einen Bericht verbinde vor der Dokumentauswahl ein Modell in den Copilot-Einstellungen." } } }
+    },
+    "Show File List checks names and file details on this Mac. You choose which files to read next.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "„Dateiliste anzeigen“ prüft Namen und Dateieigenschaften auf diesem Mac. Danach wählst du aus, welche Dateien der Copilot lesen soll." } } }
+    },
+    "Try Local OCR": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Lokale Texterkennung starten" } } }
+    },
+    "Preview Text Locally": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Text lokal anzeigen" } } }
+    },
+    "Change the scope or include subfolders.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ändere den Bereich oder beziehe Unterordner ein." } } }
+    },
+    "Choose up to 16 documents to preview.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Wähle bis zu 16 Dokumente für die Vorschau aus." } } }
+    },
+    "Only selected files are read on this Mac. Nothing is sent during the preview.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Der Copilot liest nur die ausgewählten Dateien auf diesem Mac. Bei der Vorschau wird nichts gesendet." } } }
+    },
+    "No text to preview. Try text recognition on the scanned pages.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Kein Text für die Vorschau. Versuche es bei gescannten Seiten mit der Texterkennung." } } }
+    },
+    "No text to preview. Check the files or choose different documents.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Kein Text für die Vorschau. Prüfe die Dateien oder wähle andere Dokumente aus." } } }
+    },
+    "The files or panels changed. Refresh the document scope and check the file list again.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Dateien oder Panels haben sich geändert. Aktualisiere den Dokumentbereich und prüfe die Dateiliste erneut." } } }
+    },
+    "Wait for both local folders to finish loading, then refresh the document scope. Close any subfolder search first.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Warte, bis beide lokalen Ordner geladen sind, und aktualisiere den Dokumentbereich. Schließe vorher die Suche in Unterordnern." } } }
+    },
+    "Document scope refreshed. Check the folders and marked items before showing the file list.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Der Dokumentbereich ist aktuell. Prüfe die Ordner und Markierungen, bevor du die Dateiliste anzeigen lässt." } } }
+    },
+    "The previous file selection, excerpts and approvals were cleared. Check the document scope again.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Die bisherige Dateiauswahl, Auszüge und Freigaben wurden verworfen. Prüfe den Dokumentbereich erneut." } } }
+    },
+    "Save any results you need before refreshing. Only your question will be kept.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Speichere wichtige Ergebnisse vor dem Aktualisieren. Nur deine Frage bleibt erhalten." } } }
+    },
+    "Retry Question": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Frage erneut senden" } } }
+    },
+    "The panels changed. Ask again to get a new suggestion for the current folders.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Die Panels haben sich geändert. Sende die Frage erneut, um einen Vorschlag für die aktuellen Ordner zu erhalten." } } }
+    },
+    "Load the account to ask for a suggestion. Your text stays here until you send it.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Lade dein Konto, um nach einem Vorschlag zu fragen. Erst beim Senden wird dein Text übermittelt." } } }
+    },
+    "Only your text will be sent.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Nur dein Text wird gesendet." } } }
+    },
+    "I can suggest a search here. Which file name or file type should I look for?": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ich kann dir hier eine Suche vorschlagen. Nach welchem Dateinamen oder Dateityp soll ich suchen?" } } }
+    },
+    "Some PDF pages had no readable text. Go back to Files to try local OCR. Going back clears your edits.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Einige PDF-Seiten enthalten keinen lesbaren Text. Gehe für die lokale Texterkennung zurück zur Dateiauswahl. Dabei gehen deine Textänderungen verloren." } } }
+    },
+    "1 %@ file found.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "1 %@-Datei gefunden." } } }
+    },
+    "%lld %@ files found.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "%lld %@-Dateien gefunden." } } }
+    },
+    "1 file found for “%@”.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "1 Datei für „%@“ gefunden." } } }
+    },
+    "The ZIP name changed. Review the new name.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Der ZIP-Name hat sich geändert. Prüfe den neuen Namen." } } }
+    },
+    "The last search changed. Run it again or explicitly ask to zip the marked files.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Die letzte Suche hat sich geändert. Starte sie erneut oder sage „Zippe die markierten Dateien“." } } }
+    },
+    "Search Results.zip": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suchtreffer.zip" } } }
+    },
+    "Both panels show the same folder. Open a different folder on the other side for the ZIP.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Beide Seiten zeigen denselben Ordner. Öffne auf der anderen Seite einen anderen Zielordner für die ZIP-Datei." } } }
+    },
+    "Find Files for ZIP": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Dateien für ZIP suchen" } } }
+    },
+    "Review Suggestion": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Vorschlag prüfen" } } }
+    },
+    "Show Matches": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Treffer anzeigen" } } }
+    },
+    "Start a Copilot search first.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Starte zuerst eine Suche im Copiloten." } } }
+    },
+    "Search results for “%@” · %lld files": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Treffer für „%@“ · %lld Dateien" } } }
+    },
+    "Matching files: %lld": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Passende Dateien: %lld" } } }
+    },
+    "Marked results: %lld": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Markierte Treffer: %lld" } } }
+    },
+    "Search incomplete. Run it again or narrow the search before creating a ZIP.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suche unvollständig. Wiederhole die Suche oder grenze sie vor dem Erstellen der ZIP-Datei ein." } } }
+    },
+    "%@ Files.zip": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "%@-Dateien.zip" } } }
+    },
+    "Review this suggestion without running it.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Vorschlag vor der Ausführung prüfen." } } }
+    },
+    "Visible files · %lld named “%@”": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Sichtbare Dateien · %lld mit dem Namen „%@“" } } }
+    },
+    "Visible files · %lld with “%@” in the name": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Sichtbare Dateien · %lld mit „%@“ im Namen" } } }
+    },
+    "Zip marked items or visible matches? Try “Zip the files” or “Find Kanban and zip them”.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Was soll ins ZIP? „Zip die Dateien“ packt die Markierung, „Suche nach Kanban und zip sie“ die sichtbaren Treffer." } } }
+    },
     "Report a Bug": {
       "localizations": {"de": {"stringUnit": {"state": "translated", "value": "Fehler melden"}}}
     },
@@ -145,6 +337,33 @@
     "The original item is no longer at this path. Select the item again before renaming it.": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Das ursprüngliche Objekt liegt nicht mehr an diesem Pfad. Wähle das Objekt vor dem Umbenennen erneut aus." } } }
     },
+    "Search for": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suchmodus" } } }
+    },
+    "Part of name": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Teil des Namens" } } }
+    },
+    "File contents": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Dateiinhalt" } } }
+    },
+    "Exact name": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Exakter Name" } } }
+    },
+    "Suggested search": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suchvorschlag" } } }
+    },
+    "Start Search": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suche starten" } } }
+    },
+    "Searching file names for “%@”.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ich suche nach „%@“ im Dateinamen." } } }
+    },
+    "Searching file contents for “%@”.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ich suche nach „%@“ im Dateiinhalt." } } }
+    },
+    "Searching for the exact file name “%@”.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ich suche nach dem exakten Dateinamen „%@“." } } }
+    },
     "Search started for “%@”.": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Suche nach „%@“ gestartet." } } }
     },
@@ -207,9 +426,6 @@
     },
     "Save Report": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Bericht speichern" } } }
-    },
-    "Summarize each course separately with its audience, learning objectives and references.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Fasse jede Schulung einzeln zusammen und nenne jeweils Zielgruppe, Lernziele und Quellen." } } }
     },
     "The answer did not provide valid references to the approved excerpts.": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Die Quellenangaben der Antwort passen nicht zu den freigegebenen Auszügen." } } }
@@ -394,15 +610,6 @@
     "Read Documents…": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Dokumente lesen…" } } }
     },
-    "Read Selection Locally": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Auswahl lokal lesen" } } }
-    },
-    "Read selected files locally, then choose which excerpts to share. No model is needed for the preview.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Lies die ausgewählten Dateien lokal und wähle anschließend die Auszüge zur Freigabe. Die Vorschau funktioniert ohne Modell." } } }
-    },
-    "Reads only the selected files on this Mac. Review excerpts before sending anything.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Nur die ausgewählten Dateien werden auf diesem Mac gelesen. Vor dem Senden prüfst du die Auszüge." } } }
-    },
     "Restore Original": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Original wiederherstellen" } } }
     },
@@ -420,9 +627,6 @@
     },
     "Review files and excerpts locally before sharing anything.": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Prüfe vor dem Senden die Dateien und Auszüge auf diesem Mac." } } }
-    },
-    "Review the file list before reading anything. Only names and metadata are checked at this step.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Prüfe die Dateiliste vor dem Einlesen. Dieser Schritt erfasst nur Namen und Metadaten." } } }
     },
     "Save Report…": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Bericht speichern…" } } }
@@ -1104,9 +1308,6 @@
     "Create ZIP…": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "ZIP erstellen…" } } }
     },
-    "Use one file pattern, for example “Zip all PNG files”. Open the destination in the other panel.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Gib ein Dateimuster an, zum Beispiel „Packe alle PNG-Dateien als ZIP“. Öffne das Ziel im anderen Panel." } } }
-    },
     "Creating ZIP archive…": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "ZIP-Archiv wird erstellt…" } } }
     },
@@ -1293,6 +1494,48 @@
     "Several files match. Which one should I select?": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Mehrere Dateien passen. Welche soll ich markieren?" } } }
     },
+    "Finish your draft or clear the input to use the quick actions.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Schließe deine Eingabe ab oder leere das Eingabefeld, um die Schnellaktionen zu nutzen." } } }
+    },
+    "In the file panel, press Space to mark items in orange.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Drücke im Dateipanel die Leertaste, um Einträge orange zu markieren." } } }
+    },
+    "Mark and Review Copy": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Markieren und Kopie prüfen" } } }
+    },
+    "Go to File Panel": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Zum Dateipanel" } } }
+    },
+    "Choose Folder…": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Ordner auswählen …" } } }
+    },
+    "“%@” is highlighted in blue. A mark turns it orange. Review before copying.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "„%@“ ist nur blau hinterlegt. Markierte Einträge sind orange. Die Kopie bestätigst du danach." } } }
+    },
+    "No folder here can be copied to the other panel. Check the source and destination.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Keiner der sichtbaren Ordner kann ins andere Panel kopiert werden. Prüfe Quelle und Ziel." } } }
+    },
+    "The marked folder is the destination or contains it. Choose another folder.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Der markierte Ordner ist das Ziel oder enthält es. Wähle einen anderen Ordner." } } }
+    },
+    "You marked a file. Which folder do you want to copy instead?": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Du hast eine Datei markiert. Welchen Ordner möchtest du stattdessen kopieren?" } } }
+    },
+    "%lld folders are marked. Which one do you want to copy?": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "%lld Ordner sind markiert. Welchen möchtest du kopieren?" } } }
+    },
+    "%lld items are marked. Choose one folder to copy.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "%lld Einträge sind markiert. Wähle einen Ordner zum Kopieren aus." } } }
+    },
+    "Choose a folder here or press Space in the file panel to mark one in orange.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Wähle hier einen Ordner oder markiere ihn im Dateipanel mit der Leertaste orange." } } }
+    },
+    "Choose one folder to review. Your marks will stay as they are.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Wähle einen Ordner für die Vorschau. Deine Markierungen bleiben erhalten." } } }
+    },
+    "Loading ChatGPT account…": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "ChatGPT-Konto wird geladen …" } } }
+    },
     "Load ChatGPT Account": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "ChatGPT-Konto laden" } } }
     },
@@ -1404,8 +1647,8 @@
     "Offline": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Offline" } } }
     },
-    "Only your message, the active side, selection count and available actions go to the model.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Das Modell erhält nur deine Eingabe, die aktive Seite, die Anzahl der Markierungen und die verfügbaren Aktionen." } } }
+    "Sends your question, up to 3 recent exchanges, active side, mark count and actions. Clear resets the chat.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Sendet deine Frage, bis zu 3 vorige Fragen und Antworten, aktive Seite, Anzahl der Markierungen und Aktionen. „Leeren“ setzt den Chat zurück." } } }
     },
     "Open Copy Dialog…": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Kopierdialog öffnen…" } } }
@@ -1452,8 +1695,8 @@
     "Remove Key": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Schlüssel entfernen" } } }
     },
-    "Request cancelled. Edit the text to send it again.": {
-      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Anfrage abgebrochen. Bearbeite den Text, um ihn erneut zu senden." } } }
+    "Request cancelled. Your draft is still here.": {
+      "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Anfrage abgebrochen. Dein Entwurf bleibt erhalten." } } }
     },
     "Request rejected. Check model support for structured replies.": {
       "localizations": { "de": { "stringUnit": { "state": "translated", "value": "Anfrage abgelehnt. Prüfe, ob das Modell strukturierte Antworten unterstützt." } } }

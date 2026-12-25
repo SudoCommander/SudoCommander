@@ -1,6 +1,6 @@
 # Known issues
 
-These limitations apply to **SudoCommander 0.10.2 beta**. Try new workflows
+These limitations apply to **SudoCommander 0.10.4 beta**. Try new workflows
 on copies of your files first. Report reproducible problems through
 **Help → Report a Bug** or the
 [GitHub bug form](https://github.com/SudoCommander/SudoCommander/issues/new?template=bug.yml).
@@ -43,6 +43,14 @@ paths, account details and document contents out of public reports.
 
 ## Copilot
 
+- **File references.** For a single file, an orange mark takes priority
+  over the blue cursor. Clear any unwanted marks first. Copilot remembers
+  only the latest unambiguous file result in the conversation. After
+  changing folders or replacing a file, select the intended file again.
+  Check both names and the destination before approving a suggestion.
+- **Names and extensions.** A new name without an extension keeps the
+  original extension. Use F2 to change the extension. Put names that
+  contain words such as “and” in quotation marks.
 - **Panel scope.** Most commands require two local folders and no active
   recursive search results. A new search can replace completed results in
   the active panel. Local selection commands can still work with a network
@@ -79,9 +87,10 @@ paths, account details and document contents out of public reports.
   renames before writing. Work on verified copies in an APFS folder.
   Copilot also refuses to create a ZIP if the volume cannot guarantee
   that an existing archive will be preserved.
-- **Keychain prompts.** Loading or refreshing a saved ChatGPT account can
-  still prompt for Keychain access. You can use local commands without
-  loading the account. See the [Copilot guide](docs/copilot.md).
+- **Keychain prompts.** Opening Copilot with ChatGPT selected restores
+  your saved account and can trigger a Keychain prompt. Choose **Offline**
+  before closing Copilot to skip this step next time. Local commands
+  remain available if you cancel. See the [Copilot guide](docs/copilot.md).
 
 ## SSH, SFTP and network shares
 

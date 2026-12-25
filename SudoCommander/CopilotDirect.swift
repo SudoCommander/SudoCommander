@@ -178,6 +178,8 @@ extension AppViewModel {
 
     func copilotCreateZIP(sources: [URL], sourceDirectory: URL, target: URL, sourceID: DirectoryWatcher.Identity? = nil,
                           destinationID: DirectoryWatcher.Identity? = nil, customName: Bool = false,
+                          searchArchive: CopilotSearchArchive? = nil,
+                          finished: ((String, URL?) -> Void)? = nil,
                           checkSources: (@Sendable () throws -> Void)? = nil) {
         guard !commandsBlockedBySheet, !isDeepCompareActive, !refuseWhileFileOperationActive() else { return }
         let destination = target.deletingLastPathComponent()
@@ -186,14 +188,26 @@ extension AppViewModel {
             return
         }
         let name = target.lastPathComponent
+        var published: URL?
         runAsyncOperation(kind: .compress, destinationName: destination.lastPathComponent, operation: { progress in
             await progress(OperationProgress(currentItem: 1, totalItems: 1, itemName: name, bytesDone: 0, bytesTotal: nil))
-            try await CopilotDirect.pack(sources: sources, sourceDirectory: sourceDirectory, target: target,
-                                         sourceID: sourceID, destinationID: destinationID, customName: customName,
-                                         checkSources: checkSources)
+            if let searchArchive {
+                guard let destinationID, let checkSources else { throw CopilotFailure.unsafe }
+                try await searchArchive.pack(to: target, destinationID: destinationID, check: checkSources)
+            } else {
+                try await CopilotDirect.pack(sources: sources, sourceDirectory: sourceDirectory, target: target,
+                                             sourceID: sourceID, destinationID: destinationID, customName: customName,
+                                             checkSources: checkSources)
+            }
             return sources.count
-        }, successMessage: { String(localized: "\($0) items compressed → \(name)") }, completion: { [weak self] in
-            self?.reloadPanels(showing: destination, focusURL: target)
+        }, successMessage: {
+            published = target
+            return String(localized: "\($0) items compressed → \(name)")
+        }, completion: { [weak self] in
+            // The operation has just set its final status, including a failure or cancellation.
+            guard let self else { return }
+            finished?(self.statusMessage, published)
+            self.reloadPanels(showing: destination, focusURL: target)
         })
     }
 }

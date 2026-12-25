@@ -8,6 +8,7 @@ struct CopilotPassage: Equatable, Sendable {
 struct CopilotReadResult: Equatable, Sendable {
     let passages: [CopilotPassage]
     let warnings: [String]
+    let skippedPagesWithoutOCR: Bool
 }
 
 /// File IDs bind to the local inventory. A displayed reference can also

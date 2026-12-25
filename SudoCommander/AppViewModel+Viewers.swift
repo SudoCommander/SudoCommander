@@ -48,9 +48,9 @@ extension AppViewModel {
     /// document viewer or Quick Look. Server files are downloaded first.
     ///
     /// - Throws: A localized error when the file cannot be read due to missing permissions.
-    func quickLook() throws {
+    func quickLook(approvedFile: FileItem? = nil) throws {
         beginViewerRequest()
-        let items = activePanel.selectedOrCursorItems
+        let items = approvedFile.map { [$0] } ?? activePanel.selectedOrCursorItems
         // The WHICH-viewer decision (semantic cascade order: PDF before the
         // text heuristic, rich docs before Quick Look) lives in the pure,
         // tested FileViewerRouter. PDF recognition precedes the text probe.
@@ -157,9 +157,9 @@ extension AppViewModel {
     /// default app.
     ///
     /// - Throws: A localized error when the file cannot be read due to missing permissions.
-    func edit(openExternally: (URL) -> Void = { _ = NSWorkspace.shared.open($0) }) throws {
+    func edit(approvedFile: FileItem? = nil, openExternally: (URL) -> Void = { _ = NSWorkspace.shared.open($0) }) throws {
         beginViewerRequest()
-        guard let item = activePanel.selectedOrCursorItems.first else { return }
+        guard let item = approvedFile ?? activePanel.selectedOrCursorItems.first else { return }
         // Remote file: load into a temp copy, open editable — "Save"
         // uploads the change back to the server (line endings/permissions are
         // preserved). Text files only; binary falls back in openRemoteFile to a
@@ -178,6 +178,10 @@ extension AppViewModel {
             sourceViewerRequest = SourceViewerRequest(url: target.url, editable: true,
                                                       findText: activePanel.activeContentSearchText)
             statusMessage = String(localized: "Edit source: \(item.displayName)")
+            return
+        }
+        guard approvedFile == nil else {
+            statusMessage = String(localized: "Use F4 to open this file in its default app.")
             return
         }
         guard !target.isAlias else {

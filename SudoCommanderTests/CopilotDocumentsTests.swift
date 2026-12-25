@@ -108,6 +108,148 @@ final class CopilotDocumentsTests: XCTestCase {
         XCTAssertFalse(documents.approved)
     }
 
+    private func addScannedPDF() throws {
+        try CopilotDocumentReaderTests.writeImageOnlyPDF(to: source.appendingPathComponent("Scan.pdf"))
+    }
+
+    func test_ZeroExcerpts_KeepOnlyFileDiagnosticsAndClearThemWhenSelectionChanges() async throws {
+        try addScannedPDF()
+        await openPanels()
+        session.openDocuments()
+        analysis.scan()
+        try await finish(.files)
+        let scan = try XCTUnwrap(documents.files.first { $0.url.lastPathComponent == "Scan.pdf" })
+        documents.selectedFiles = [scan.id]
+        documents.read()
+        try await finish(.files)
+        XCTAssertTrue(analysis.notice.isEmpty)
+        XCTAssertEqual(documents.warnings.count, 1)
+        XCTAssertTrue(documents.warnings.first?.contains("Scan.pdf") == true)
+        XCTAssertTrue(documents.canRetryWithOCR)
+        XCTAssertFalse(documents.ocr)
+        documents.selectedFiles = []
+        XCTAssertTrue(documents.warnings.isEmpty)
+        XCTAssertTrue(analysis.notice.isEmpty)
+        XCTAssertEqual(documents.readCount, 0)
+        XCTAssertFalse(documents.canRetryWithOCR)
+        documents.retryWithOCR()
+        XCTAssertFalse(documents.ocr)
+    }
+
+    func test_OCRRetry_LocalRecognitionStopsAtExcerptReviewWithoutSending() async throws {
+        try addScannedPDF()
+        try await connect()
+        session.openDocuments()
+        analysis.scan()
+        try await finish(.files)
+        let scan = try XCTUnwrap(documents.files.first { $0.url.lastPathComponent == "Scan.pdf" })
+        documents.selectedFiles = [scan.id]
+        documents.read()
+        try await finish(.files)
+        XCTAssertTrue(documents.canRetryWithOCR)
+        let question = analysis.question
+        documents.retryWithOCR()
+        try await finish(.excerpts)
+        XCTAssertTrue(documents.ocr)
+        XCTAssertFalse(documents.canRetryWithOCR)
+        XCTAssertEqual(analysis.question, question)
+        XCTAssertEqual(documents.sources.map(\.fileID), [scan.id])
+        XCTAssertTrue(documents.sources.first?.text.contains("Dokument 2026") == true)
+        XCTAssertFalse(documents.approved)
+        XCTAssertFalse(documents.canSubmit)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_PanelUpdateDuringRead_RechecksInventoryBeforeAcceptingExcerpts() async throws {
+        try await connect()
+        session.openDocuments()
+        analysis.scan()
+        try await finish(.files)
+        let observer = documents.$readCount.sink { count in
+            if count == 1 { self.app.right.sortAscending.toggle() }
+        }
+        defer { observer.cancel() }
+        documents.read()
+        try await finish(.excerpts)
+        XCTAssertEqual(documents.sources.map(\.text), ["Public PRIVATE"])
+        XCTAssertFalse(documents.approved)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_PanelUpdateDuringRead_RejectsReplacedFileEvenWhenOnlyTheOtherPanelReloaded() async throws {
+        try await connect()
+        app.left.autoReloadSuspended = true
+        defer { app.left.autoReloadSuspended = false }
+        session.openDocuments()
+        analysis.scan()
+        try await finish(.files)
+        let observer = documents.$readCount.sink { count in
+            guard count == 1 else { return }
+            self.app.right.sortAscending.toggle()
+            do { try Data("Changed".utf8).write(to: self.file, options: .atomic) } catch { XCTFail("Test fixture failed") }
+        }
+        defer { observer.cancel() }
+        documents.read()
+        try await finish(.files)
+        XCTAssertTrue(analysis.needsDocumentRefresh)
+        XCTAssertTrue(documents.sources.isEmpty)
+        XCTAssertFalse(documents.approved)
+    }
+
+    func test_OCRRetry_MixedSelectionOffersOCRBackAtFilesAndRevalidatesTheOriginalInventory() async throws {
+        try addScannedPDF()
+        try await preview()
+        XCTAssertFalse(documents.canRetryWithOCR)
+        XCTAssertTrue(documents.warnings.contains { $0.contains("Scan.pdf") })
+        documents.backToFiles()
+        XCTAssertTrue(documents.canRetryWithOCR)
+        let scan = try XCTUnwrap(documents.files.first { $0.url.lastPathComponent == "Scan.pdf" })
+        documents.selectedFiles = [scan.id]
+        documents.read()
+        try await finish(.files)
+        XCTAssertTrue(documents.canRetryWithOCR)
+        documents.ocr = true
+        XCTAssertFalse(documents.canRetryWithOCR)
+        XCTAssertTrue(documents.warnings.isEmpty)
+        documents.ocr = false
+        XCTAssertFalse(documents.canRetryWithOCR)
+        documents.read()
+        try await finish(.files)
+        XCTAssertTrue(documents.canRetryWithOCR)
+        try Data("changed".utf8).write(to: scan.url)
+        documents.retryWithOCR()
+        try await finish(.files)
+        XCTAssertTrue(documents.ocr)
+        XCTAssertFalse(documents.canRetryWithOCR)
+        XCTAssertEqual(documents.readCount, 0)
+        XCTAssertTrue(documents.sources.isEmpty)
+        XCTAssertFalse(documents.approved)
+        XCTAssertFalse(analysis.notice.isEmpty)
+        XCTAssertFalse(documents.canRead)
+        documents.ocr = false
+        XCTAssertFalse(analysis.notice.isEmpty)
+        let bodies = await server.bodies
+        XCTAssertTrue(bodies.isEmpty)
+    }
+
+    func test_ZeroExcerpts_DamagedPDFHasAFileDiagnosticWithoutOCRRetry() async throws {
+        let url = source.appendingPathComponent("Broken.pdf")
+        try Data("broken".utf8).write(to: url)
+        await openPanels()
+        session.openDocuments()
+        analysis.scan()
+        try await finish(.files)
+        let broken = try XCTUnwrap(documents.files.first { $0.url == url })
+        documents.selectedFiles = [broken.id]
+        documents.read()
+        try await finish(.files)
+        XCTAssertFalse(documents.canRetryWithOCR)
+        XCTAssertEqual(documents.warnings, ["Broken.pdf · \(CopilotReaderError.pdf.localizedDescription)"])
+        XCTAssertTrue(analysis.notice.isEmpty)
+    }
+
     func test_Prompt_AndFolderGrantAlwaysStopAtScopeThenFilesThenExcerpts() async throws {
         try await connect()
         analysis.defaultScope = .both
@@ -256,6 +398,7 @@ final class CopilotDocumentsTests: XCTestCase {
         documents.submit()
         try await finish(.results)
         XCTAssertEqual(documents.current?.sources.first?.text, "Public")
+        let firstID = try XCTUnwrap(documents.current?.id)
         XCTAssertTrue(session.messages.last?.text.contains("Handout.txt") == true)
         documents.followUp()
         XCTAssertEqual(analysis.question, "")
@@ -279,11 +422,40 @@ final class CopilotDocumentsTests: XCTestCase {
         XCTAssertFalse(last.contains("First question"))
         XCTAssertFalse(last.contains("Public"))
         XCTAssertEqual(documents.current?.sources.first?.text, "Pub")
-        documents.reportIndex = 0
+        documents.selectReport(id: firstID)
         XCTAssertEqual(documents.current?.sources.first?.text, "Public")
         analysis.cancel()
         XCTAssertTrue(documents.reports.isEmpty)
         XCTAssertFalse(session.messages.contains { $0.text.contains("PRIVATE") })
+    }
+
+    func test_ReportChoice_IgnoresMissingReportsAndLateClicksWhileBusyOrInFollowUp() async throws {
+        try await preview()
+        documents.approved = true
+        documents.submit()
+        try await finish(.results)
+        let firstID = try XCTUnwrap(documents.current?.id)
+        documents.followUp()
+        analysis.question = "Second question"
+        documents.approved = true
+        documents.submit()
+        try await finish(.results)
+        let secondID = try XCTUnwrap(documents.current?.id)
+        XCTAssertNotEqual(firstID, secondID)
+        documents.selectReport(id: UUID())
+        XCTAssertEqual(documents.current?.id, secondID)
+        analysis.start { _ in }
+        XCTAssertTrue(analysis.busy)
+        documents.selectReport(id: firstID)
+        XCTAssertEqual(documents.current?.id, secondID)
+        try await finish(.results)
+        documents.followUp()
+        analysis.question = "Third question"
+        documents.approved = true
+        XCTAssertTrue(documents.canSubmit)
+        documents.selectReport(id: firstID)
+        XCTAssertEqual(documents.current?.id, secondID)
+        XCTAssertTrue(documents.canSubmit)
     }
 
     func test_StaleFileOrSelectionChangeBeforeDispatch_ConsumesApprovalWithoutSending() async throws {
@@ -300,6 +472,7 @@ final class CopilotDocumentsTests: XCTestCase {
         try await finish(.excerpts)
         XCTAssertFalse(documents.approved)
         XCTAssertFalse(analysis.notice.isEmpty)
+        XCTAssertFalse(documents.canApprove)
         let bodies = await server.bodies
         XCTAssertTrue(bodies.isEmpty)
     }

@@ -26,10 +26,19 @@
 		C43606B07C767DF990BFCDAB /* CopilotInventory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EE746BB95FB08207F830D81 /* CopilotInventory.swift */; };
 		739C387CD863543F93C6DF48 /* CopilotAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BDBB077744229880B5E066 /* CopilotAnalysis.swift */; };
 		FC916D5CA313493FBF23BE39 /* CopilotRename.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6031D5C7FCC81BD48B202667 /* CopilotRename.swift */; };
+		ECB2E0820B734E4C9BC27B9D /* CopilotFilename.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9008C18EAE284ADDA797BE76 /* CopilotFilename.swift */; };
+		CAF096230B674B54AE965BE5 /* CopilotFileProposal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87EC5D2600C64CF2B8339513 /* CopilotFileProposal.swift */; };
+		19AF707D20D749EEBD242076 /* CopilotFileLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A0FB9BF21F4F17848D6DAB /* CopilotFileLanguage.swift */; };
+		5E471A874BBA4D1AA3C3D158 /* CopilotFileIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB7EC334CAF48F699042437 /* CopilotFileIntent.swift */; };
+		5BBDB92391BF41AEA0E369FE /* CopilotPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2490456DE2D747F4BC7C6570 /* CopilotPlan.swift */; };
 		741126BF5D59F3385874ABFB /* CopilotDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6918263AC74931B4ACDB12 /* CopilotDirect.swift */; };
 		3D7C3A1E54C936BB34151EB5 /* CopilotViewSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1448F8F2E9D4F192D378ADF /* CopilotViewSettings.swift */; };
 		55E853ED22DD2A3D2DFB2E0A /* CopilotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4A5F926627E58551D53426 /* CopilotView.swift */; };
 		0D624EBF914E5A1E438425B6 /* CopilotSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E78843E2BA4AB4FA5C66665 /* CopilotSession.swift */; };
+		23F4DBA5996B4E309FC05078 /* CopilotDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A942D2EE61664AC483CD39FA /* CopilotDraft.swift */; };
+		D49791C5E06D38D5C05AC3CB /* CopilotSuggestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09084C936985C1CBC1B18B2F /* CopilotSuggestion.swift */; };
+		64CE7616184E488BBD55457D /* CopilotConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C050C5C915340CD9AC8DA27 /* CopilotConversation.swift */; };
+		7FC306C8153A4D2EAD7D606F /* CopilotSearchArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA7BF4E559F240DA9C1C3032 /* CopilotSearchArchive.swift */; };
 		778DD6E31B46B060F599A202 /* CopilotParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A891007F4B49F1388D26E1 /* CopilotParser.swift */; };
 		4FF175A984123DD8B1FA1003 /* CopilotOAuthTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A274609C33B83B7C35EC8A3A /* CopilotOAuthTransport.swift */; };
 		769C1FC9EEBABD65A99B54BA /* CopilotOAuthIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B0552C2307635A6A2CD34A7 /* CopilotOAuthIdentity.swift */; };
@@ -132,8 +141,15 @@
 		77D79922BC93FB540F395E4C /* CopilotInventoryViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5CD91D48DCB9F950397C9D /* CopilotInventoryViewTests.swift */; };
 		09166ECE272D9B074B90E8BD /* CopilotInventoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBACC0133F8FAAB4BC24B951 /* CopilotInventoryTests.swift */; };
 		C1FF78E989DF20D553A39826 /* CopilotRenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EF842E0F8EF49540A0A618 /* CopilotRenameTests.swift */; };
+		6C9576BA90D648A29BED9210 /* CopilotFilenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A4CBC00DAC406F8F3E24C1 /* CopilotFilenameTests.swift */; };
+		3AE201A34D1F46E6920C920A /* CopilotFileLanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0073EB5EDDB5490A87B79120 /* CopilotFileLanguageTests.swift */; };
+		153878A91F1B4F95A12854DA /* CopilotFileIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA5E7F9A8C349478E5C37B7 /* CopilotFileIntentTests.swift */; };
 		D2EC0F174B0C5946D1BC8812 /* CopilotDirectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FFB536D2E92C47C9FE8BAAE /* CopilotDirectTests.swift */; };
 		3FBD51D21D4AB55BDEF17358 /* CopilotSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F4F71B27937E4434632983D /* CopilotSessionTests.swift */; };
+		CEFD58843DD94793BA5BF5C8 /* CopilotSuggestionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5693197E1742B3B889FD78 /* CopilotSuggestionTests.swift */; };
+		3BBA50022345D5862C53ADE2 /* CopilotAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4868ABC8F45CB1BDF467458 /* CopilotAdoptionTests.swift */; };
+		BB611BD9CF3B4248A770C206 /* CopilotConversationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A72E92F8E904BA5B9128C78 /* CopilotConversationTests.swift */; };
+		C4DB86DC563448DEA76FD5F9 /* CopilotCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 389EAB36DC5346C884831458 /* CopilotCopyTests.swift */; };
 		33A33C71489A6E44384B3B1F /* CopilotViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89163C75B74B591379AE93E4 /* CopilotViewTests.swift */; };
 		2BAE7D8B55FDC6D3D4EE9F8F /* CopilotOAuthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01DB550B1CDEEBFBFEE6008D /* CopilotOAuthTests.swift */; };
 		3D967AEC2F577D0EC84A2A86 /* CopilotClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14C08B4F4C6AEA8D39D79E9 /* CopilotClientTests.swift */; };
@@ -266,10 +282,19 @@
 		6EE746BB95FB08207F830D81 /* CopilotInventory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotInventory.swift; sourceTree = "<group>"; };
 		75BDBB077744229880B5E066 /* CopilotAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotAnalysis.swift; sourceTree = "<group>"; };
 		6031D5C7FCC81BD48B202667 /* CopilotRename.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotRename.swift; sourceTree = "<group>"; };
+		9008C18EAE284ADDA797BE76 /* CopilotFilename.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFilename.swift; sourceTree = "<group>"; };
+		87EC5D2600C64CF2B8339513 /* CopilotFileProposal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFileProposal.swift; sourceTree = "<group>"; };
+		73A0FB9BF21F4F17848D6DAB /* CopilotFileLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFileLanguage.swift; sourceTree = "<group>"; };
+		BEB7EC334CAF48F699042437 /* CopilotFileIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFileIntent.swift; sourceTree = "<group>"; };
+		2490456DE2D747F4BC7C6570 /* CopilotPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotPlan.swift; sourceTree = "<group>"; };
 		7D6918263AC74931B4ACDB12 /* CopilotDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotDirect.swift; sourceTree = "<group>"; };
 		E1448F8F2E9D4F192D378ADF /* CopilotViewSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotViewSettings.swift; sourceTree = "<group>"; };
 		4E4A5F926627E58551D53426 /* CopilotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotView.swift; sourceTree = "<group>"; };
 		1E78843E2BA4AB4FA5C66665 /* CopilotSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotSession.swift; sourceTree = "<group>"; };
+		A942D2EE61664AC483CD39FA /* CopilotDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotDraft.swift; sourceTree = "<group>"; };
+		09084C936985C1CBC1B18B2F /* CopilotSuggestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotSuggestion.swift; sourceTree = "<group>"; };
+		3C050C5C915340CD9AC8DA27 /* CopilotConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotConversation.swift; sourceTree = "<group>"; };
+		BA7BF4E559F240DA9C1C3032 /* CopilotSearchArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotSearchArchive.swift; sourceTree = "<group>"; };
 		52A891007F4B49F1388D26E1 /* CopilotParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotParser.swift; sourceTree = "<group>"; };
 		A274609C33B83B7C35EC8A3A /* CopilotOAuthTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotOAuthTransport.swift; sourceTree = "<group>"; };
 		0B0552C2307635A6A2CD34A7 /* CopilotOAuthIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotOAuthIdentity.swift; sourceTree = "<group>"; };
@@ -373,8 +398,15 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 		BA5CD91D48DCB9F950397C9D /* CopilotInventoryViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotInventoryViewTests.swift; sourceTree = "<group>"; };
 		DBACC0133F8FAAB4BC24B951 /* CopilotInventoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotInventoryTests.swift; sourceTree = "<group>"; };
 		A1EF842E0F8EF49540A0A618 /* CopilotRenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotRenameTests.swift; sourceTree = "<group>"; };
+		52A4CBC00DAC406F8F3E24C1 /* CopilotFilenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFilenameTests.swift; sourceTree = "<group>"; };
+		0073EB5EDDB5490A87B79120 /* CopilotFileLanguageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFileLanguageTests.swift; sourceTree = "<group>"; };
+		5EA5E7F9A8C349478E5C37B7 /* CopilotFileIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotFileIntentTests.swift; sourceTree = "<group>"; };
 		3FFB536D2E92C47C9FE8BAAE /* CopilotDirectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotDirectTests.swift; sourceTree = "<group>"; };
 		1F4F71B27937E4434632983D /* CopilotSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotSessionTests.swift; sourceTree = "<group>"; };
+		8E5693197E1742B3B889FD78 /* CopilotSuggestionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotSuggestionTests.swift; sourceTree = "<group>"; };
+		D4868ABC8F45CB1BDF467458 /* CopilotAdoptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotAdoptionTests.swift; sourceTree = "<group>"; };
+		8A72E92F8E904BA5B9128C78 /* CopilotConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotConversationTests.swift; sourceTree = "<group>"; };
+		389EAB36DC5346C884831458 /* CopilotCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotCopyTests.swift; sourceTree = "<group>"; };
 		89163C75B74B591379AE93E4 /* CopilotViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotViewTests.swift; sourceTree = "<group>"; };
 		01DB550B1CDEEBFBFEE6008D /* CopilotOAuthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotOAuthTests.swift; sourceTree = "<group>"; };
 		C14C08B4F4C6AEA8D39D79E9 /* CopilotClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotClientTests.swift; sourceTree = "<group>"; };
@@ -536,10 +568,19 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				6EE746BB95FB08207F830D81 /* CopilotInventory.swift */,
 				75BDBB077744229880B5E066 /* CopilotAnalysis.swift */,
 				6031D5C7FCC81BD48B202667 /* CopilotRename.swift */,
+				9008C18EAE284ADDA797BE76 /* CopilotFilename.swift */,
+				87EC5D2600C64CF2B8339513 /* CopilotFileProposal.swift */,
+				73A0FB9BF21F4F17848D6DAB /* CopilotFileLanguage.swift */,
+				BEB7EC334CAF48F699042437 /* CopilotFileIntent.swift */,
+				2490456DE2D747F4BC7C6570 /* CopilotPlan.swift */,
 				7D6918263AC74931B4ACDB12 /* CopilotDirect.swift */,
 				E1448F8F2E9D4F192D378ADF /* CopilotViewSettings.swift */,
 				4E4A5F926627E58551D53426 /* CopilotView.swift */,
 				1E78843E2BA4AB4FA5C66665 /* CopilotSession.swift */,
+				A942D2EE61664AC483CD39FA /* CopilotDraft.swift */,
+				09084C936985C1CBC1B18B2F /* CopilotSuggestion.swift */,
+				3C050C5C915340CD9AC8DA27 /* CopilotConversation.swift */,
+				BA7BF4E559F240DA9C1C3032 /* CopilotSearchArchive.swift */,
 				52A891007F4B49F1388D26E1 /* CopilotParser.swift */,
 				A274609C33B83B7C35EC8A3A /* CopilotOAuthTransport.swift */,
 				0B0552C2307635A6A2CD34A7 /* CopilotOAuthIdentity.swift */,
@@ -714,8 +755,15 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				BA5CD91D48DCB9F950397C9D /* CopilotInventoryViewTests.swift */,
 				DBACC0133F8FAAB4BC24B951 /* CopilotInventoryTests.swift */,
 				A1EF842E0F8EF49540A0A618 /* CopilotRenameTests.swift */,
+				52A4CBC00DAC406F8F3E24C1 /* CopilotFilenameTests.swift */,
+				0073EB5EDDB5490A87B79120 /* CopilotFileLanguageTests.swift */,
+				5EA5E7F9A8C349478E5C37B7 /* CopilotFileIntentTests.swift */,
 				3FFB536D2E92C47C9FE8BAAE /* CopilotDirectTests.swift */,
 				1F4F71B27937E4434632983D /* CopilotSessionTests.swift */,
+				8E5693197E1742B3B889FD78 /* CopilotSuggestionTests.swift */,
+				D4868ABC8F45CB1BDF467458 /* CopilotAdoptionTests.swift */,
+				8A72E92F8E904BA5B9128C78 /* CopilotConversationTests.swift */,
+				389EAB36DC5346C884831458 /* CopilotCopyTests.swift */,
 				89163C75B74B591379AE93E4 /* CopilotViewTests.swift */,
 				01DB550B1CDEEBFBFEE6008D /* CopilotOAuthTests.swift */,
 				C14C08B4F4C6AEA8D39D79E9 /* CopilotClientTests.swift */,
@@ -878,10 +926,19 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				C43606B07C767DF990BFCDAB /* CopilotInventory.swift in Sources */,
 				739C387CD863543F93C6DF48 /* CopilotAnalysis.swift in Sources */,
 				FC916D5CA313493FBF23BE39 /* CopilotRename.swift in Sources */,
+				ECB2E0820B734E4C9BC27B9D /* CopilotFilename.swift in Sources */,
+				CAF096230B674B54AE965BE5 /* CopilotFileProposal.swift in Sources */,
+				19AF707D20D749EEBD242076 /* CopilotFileLanguage.swift in Sources */,
+				5E471A874BBA4D1AA3C3D158 /* CopilotFileIntent.swift in Sources */,
+				5BBDB92391BF41AEA0E369FE /* CopilotPlan.swift in Sources */,
 				741126BF5D59F3385874ABFB /* CopilotDirect.swift in Sources */,
 				3D7C3A1E54C936BB34151EB5 /* CopilotViewSettings.swift in Sources */,
 				55E853ED22DD2A3D2DFB2E0A /* CopilotView.swift in Sources */,
 				0D624EBF914E5A1E438425B6 /* CopilotSession.swift in Sources */,
+				23F4DBA5996B4E309FC05078 /* CopilotDraft.swift in Sources */,
+				D49791C5E06D38D5C05AC3CB /* CopilotSuggestion.swift in Sources */,
+				64CE7616184E488BBD55457D /* CopilotConversation.swift in Sources */,
+				7FC306C8153A4D2EAD7D606F /* CopilotSearchArchive.swift in Sources */,
 				778DD6E31B46B060F599A202 /* CopilotParser.swift in Sources */,
 				4FF175A984123DD8B1FA1003 /* CopilotOAuthTransport.swift in Sources */,
 				769C1FC9EEBABD65A99B54BA /* CopilotOAuthIdentity.swift in Sources */,
@@ -1040,8 +1097,15 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				77D79922BC93FB540F395E4C /* CopilotInventoryViewTests.swift in Sources */,
 				09166ECE272D9B074B90E8BD /* CopilotInventoryTests.swift in Sources */,
 				C1FF78E989DF20D553A39826 /* CopilotRenameTests.swift in Sources */,
+				6C9576BA90D648A29BED9210 /* CopilotFilenameTests.swift in Sources */,
+				3AE201A34D1F46E6920C920A /* CopilotFileLanguageTests.swift in Sources */,
+				153878A91F1B4F95A12854DA /* CopilotFileIntentTests.swift in Sources */,
 				D2EC0F174B0C5946D1BC8812 /* CopilotDirectTests.swift in Sources */,
 				3FBD51D21D4AB55BDEF17358 /* CopilotSessionTests.swift in Sources */,
+				CEFD58843DD94793BA5BF5C8 /* CopilotSuggestionTests.swift in Sources */,
+				3BBA50022345D5862C53ADE2 /* CopilotAdoptionTests.swift in Sources */,
+				BB611BD9CF3B4248A770C206 /* CopilotConversationTests.swift in Sources */,
+				C4DB86DC563448DEA76FD5F9 /* CopilotCopyTests.swift in Sources */,
 				33A33C71489A6E44384B3B1F /* CopilotViewTests.swift in Sources */,
 				2BAE7D8B55FDC6D3D4EE9F8F /* CopilotOAuthTests.swift in Sources */,
 				3D967AEC2F577D0EC84A2A86 /* CopilotClientTests.swift in Sources */,
@@ -1214,7 +1278,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				CODE_SIGN_ENTITLEMENTS = SudoCommander/SudoCommander.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 117;
+				CURRENT_PROJECT_VERSION = 130;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1226,7 +1290,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.10.2;
+				MARKETING_VERSION = 0.10.4;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.sudocommander.SudoCommander;
 				PRODUCT_NAME = SudoCommander;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1241,7 +1305,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 				CODE_SIGN_ENTITLEMENTS = SudoCommander/SudoCommander.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 117;
+				CURRENT_PROJECT_VERSION = 130;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1253,7 +1317,7 @@ A16EB95B89CC4AACB431199B /* PanelStaleStateTests.swift */ = {isa = PBXFileRefere
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.10.2;
+				MARKETING_VERSION = 0.10.4;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.sudocommander.SudoCommander;
 				PRODUCT_NAME = SudoCommander;
 				SWIFT_EMIT_LOC_STRINGS = YES;

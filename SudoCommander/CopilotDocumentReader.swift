@@ -139,6 +139,7 @@ enum CopilotReaderError: LocalizedError {
 final class CopilotReadBuffer {
     private var passages: [CopilotPassage] = []
     private var warnings: [String] = []
+    private var skippedPagesWithoutOCR = false
     private var remaining = 90_000
     var full: Bool { remaining == 0 || passages.count >= 180 }
 
@@ -154,9 +155,14 @@ final class CopilotReadBuffer {
         warn(String(localized: "Hidden content was omitted."))
     }
 
+    func skipPageWithoutOCR() {
+        skippedPagesWithoutOCR = true
+        warn(String(localized: "Pages without text were skipped. Local OCR is off."))
+    }
+
     func result() -> CopilotReadResult {
-        if passages.isEmpty { warn(String(localized: "No readable text was found.")) }
-        return CopilotReadResult(passages: passages, warnings: warnings)
+        if passages.isEmpty && warnings.isEmpty { warn(String(localized: "No readable text was found.")) }
+        return CopilotReadResult(passages: passages, warnings: warnings, skippedPagesWithoutOCR: skippedPagesWithoutOCR)
     }
 
     static func label(_ value: String) -> String {
@@ -174,6 +180,12 @@ final class CopilotReadBuffer {
     private static func unsafe(_ scalar: Unicode.Scalar) -> Bool {
         scalar.properties.generalCategory == .format || scalar.properties.generalCategory == .control
             || scalar.value == 0xFFFE || scalar.value == 0xFFFF
+    }
+
+    /// Some PDF text layers contain only replacement characters or characters
+    /// that add() turns into spaces. Such pages can benefit from local OCR.
+    static func hasUsableText(_ text: String) -> Bool {
+        text.unicodeScalars.contains { $0.value != 0xFFFD && !unsafe($0) && !CharacterSet.whitespacesAndNewlines.contains($0) }
     }
 
     func add(_ location: String, _ text: String) {

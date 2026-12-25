@@ -82,6 +82,15 @@ final class CopilotDocumentClientTests: XCTestCase {
         XCTAssertThrowsError(try ProtocolType.parse(candidate, for: request(followUp: true, sources: [first]), token: ""))
     }
 
+    func test_GeneralReport_CanOmitCourseDetailsButStillMustCiteEveryDocument() throws {
+        let input = try request()
+        let general = answer.replacingOccurrences(of: "Learn", with: "").replacingOccurrences(of: "All", with: "")
+        let report = try ProtocolType.parse(general, for: input, token: "")
+        XCTAssertEqual(report.findings.first?.sourceIDs, [5, 8])
+        XCTAssertEqual(report.findings.first?.objectives, "")
+        XCTAssertThrowsError(try ProtocolType.parse(general.replacingOccurrences(of: "5,8", with: "8"), for: input, token: ""))
+    }
+
     func test_Projection_EnforcesUTF16WithFileNamesAndLocationsAndNeverSendsKeyOrPath() throws {
         let exact = first.replacingText(String(repeating: "m", count: 60_000 - first.replacingText("").characterCount))
         let over = exact.replacingText(exact.text.dropLast() + "🙂")

@@ -128,6 +128,7 @@ struct CopilotInventoryView: View {
             header
             Divider()
             content
+                .disabled(analysis.needsDocumentRefresh && analysis.stage != .scope)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(18)
             if !analysis.notice.isEmpty {
@@ -179,7 +180,9 @@ struct CopilotInventoryView: View {
             if analysis.busy && !analysis.running {
                 ProgressView().controlSize(.small)
             }
-            if analysis.stage != .scope {
+            if analysis.isDocumentMode && [.scope, .files, .excerpts, .results].contains(analysis.stage) {
+                documentSteps
+            } else if analysis.stage != .scope {
                 Text(verbatim: analysis.scope.label)
                     .foregroundStyle(Color.themeInfoText)
                 if analysis.recursive {
@@ -189,6 +192,26 @@ struct CopilotInventoryView: View {
             }
         }
         .padding(18)
+    }
+
+    private var documentSteps: some View {
+        HStack(spacing: 10) {
+            step(.scope, 1, String(localized: "Source"))
+            step(.files, 2, String(localized: "Documents"))
+            step(.excerpts, 3, String(localized: "Excerpts"))
+            if analysis.canSend || analysis.stage == .results {
+                step(.results, 4, String(localized: "Results"))
+            }
+        }
+        .font(.callout)
+    }
+
+    private func step(_ stage: CopilotAnalysisStage, _ number: Int, _ title: String) -> some View {
+        let current = analysis.stage == stage
+        return Label(title, systemImage: "\(number).circle" + (current ? ".fill" : ""))
+            .fontWeight(current ? .semibold : .regular)
+            .foregroundStyle(current ? Color.themeAccentText : Color.themeInfoText)
+            .accessibilityAddTraits(current ? .isSelected : [])
     }
 
     @ViewBuilder private var content: some View {
@@ -218,6 +241,21 @@ struct CopilotInventoryView: View {
             if analysis.busy {
                 Spacer()
                 Button("Cancel") { analysis.cancel() }.keyboardShortcut(.cancelAction)
+            } else if analysis.needsDocumentRefresh {
+                if analysis.documents.current != nil {
+                    Button("Results", action: analysis.documents.showResults)
+                    Text("Save any results you need before refreshing. Only your question will be kept.")
+                        .font(.callout)
+                        .foregroundStyle(Color.themeInfoText)
+                } else if analysis.stage != .scope {
+                    Text("Refreshing clears the current selection and excerpts. Your question stays.")
+                        .font(.callout)
+                        .foregroundStyle(Color.themeInfoText)
+                }
+                Spacer()
+                cancelButton
+                Button("Refresh Document Scope", action: analysis.refreshDocumentScope)
+                    .buttonStyle(.borderedProminent)
             } else {
                 switch analysis.stage {
                 case .scope:
@@ -297,13 +335,14 @@ private struct CopilotScopePicker: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if analysis.isDocumentMode {
-                    Text("Review the file list before reading anything. Only names and metadata are checked at this step.")
+                    Text("Where should Copilot look for documents?").font(.headline)
                 } else {
                     Text("Choose what to inspect on this Mac. The first step only builds a local list.")
                 }
                 Picker("Scope", selection: $analysis.scope) {
                     ForEach(CopilotInventoryScope.allCases, id: \.self) { scope in
                         Text(verbatim: scope.label).tag(scope)
+                            .disabled(analysis.isDocumentMode && unavailable(scope))
                     }
                 }
                 .pickerStyle(.segmented)
@@ -338,18 +377,52 @@ private struct CopilotScopePicker: View {
                 .padding(14)
                 .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 Toggle("Include subfolders", isOn: $analysis.recursive)
-                Label("Up to 250 entries. The list excludes hidden and sensitive items where identified.", systemImage: "info.circle")
-                    .foregroundStyle(Color.themeInfoText)
                 if analysis.isDocumentMode {
-                    Text("Read selected files locally, then choose which excerpts to share. No model is needed for the preview.")
-                        .foregroundStyle(Color.themeInfoText)
+                    documentTask
                 } else {
                     Text("Check the list for private names before sending. File contents stay on this Mac.")
                         .foregroundStyle(Color.themeInfoText)
                 }
+                Label("Up to 250 entries. The list excludes hidden and sensitive items where identified.", systemImage: "info.circle")
+                    .font(.callout)
+                    .foregroundStyle(Color.themeInfoText)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func unavailable(_ scope: CopilotInventoryScope) -> Bool {
+        switch scope {
+        case .selection: return analysis.selectionCount == 0
+        case .folder: return analysis.selectedFolder == nil
+        case .both: return analysis.source == analysis.destination
+        case .active: return false
+        }
+    }
+
+    private var documentTask: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Divider()
+            if analysis.canSend {
+                Text("What should Copilot find out?").font(.headline)
+                TextField("Summarize each document separately and cite the relevant excerpts.", text: $analysis.question, axis: .vertical)
+                    .lineLimit(2...3)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                Text("You can edit your question when you review the excerpts.")
+                    .foregroundStyle(Color.themeInfoText)
+            } else {
+                Label("Local preview only", systemImage: "lock").font(.headline)
+                if analysis.session?.accountPending == true {
+                    Text("For a report, close this window, load your ChatGPT account and reopen Analyze Documents.")
+                } else {
+                    Text("For a report, connect a model in Copilot Settings before choosing documents.")
+                }
+            }
+            Label("Show File List checks names and file details on this Mac. You choose which files to read next.",
+                  systemImage: "checkmark.shield")
+                .foregroundStyle(Color.themeInfoText)
         }
     }
 }

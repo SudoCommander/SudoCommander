@@ -7,7 +7,11 @@ struct CopilotModelChoice: View {
     var openSettings: (() -> Void)?
 
     var body: some View {
-        if copilot.accountPending {
+        if copilot.accountPending && copilot.loadingConnection {
+            Text("Loading ChatGPT account…")
+                .foregroundStyle(Color.themeInfoText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if copilot.accountPending {
             VStack(alignment: .leading, spacing: 4) {
                 Button { copilot.loadChatGPTAccount() } label: {
                     Label("Load ChatGPT Account", systemImage: "person.crop.circle")

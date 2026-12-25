@@ -76,9 +76,12 @@ a completed recursive result on the active side. The ordinary restrictions
 on consuming recursive results remain in force for other actions.
 
 [ADR 0027](docs/adr/0027-copilot-direct-actions.md) describes the optional
-direct mode for five actions. The menu exposes 28 local actions, of which
-27 can be suggested by a model. Opening a named folder or path is local
-only. The session owns the Direct mode setting and
+direct mode for five actions. The menu exposes 32 actions.
+[ADR 0032](docs/adr/0032-copilot-file-intents.md) adds a typed file
+request to the 27 existing model actions. `CopilotFileIntent` maps both
+local input and structured suggestions to `CopilotPlan`. File identity,
+destination, operation results and approvals stay local. Opening a named
+folder or path is local only. The session owns the Direct mode setting and
 discards pending proposals when it changes. Local listings include the
 inode used to detect replacements before the first approval. `CopilotDirect`
 binds folder creation and ZIP publication to open directory descriptors.
@@ -119,6 +122,11 @@ keyDown → KeyEventCatcher (invisible NSView)
                                  ├─ cursor movement in the active panel
                                  └─ CommanderAction ──► perform(_:)
 ```
+
+A local key monitor handles Tab before AppKit can advance focus through
+main-window controls. The Copilot editor delegates its panel shortcut to
+the same coordinator. Ordinary text fields, composition, sheets and menu
+tracking retain their own keyboard behavior.
 
 `CommanderKey` and `CommanderAction` are the seam between raw event and
 behaviour — extend **both** when a command is added. Menu commands

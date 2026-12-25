@@ -1,6 +1,6 @@
 # Copilot in SudoCommander
 
-**SudoCommander 0.10.2 beta** · Apple Silicon · macOS 14 or later
+**SudoCommander 0.10.4 beta** · Apple Silicon · macOS 14 or later
 
 Press **⌃⇧P** (Control-Shift-P) or click the sparkles icon to open Copilot
 to the right of both file panels. You can type commands in English or
@@ -10,7 +10,7 @@ Copilot starts **Offline**. You can [try a file command](#try-a-copy-without-an-
 without signing in. Check the button below the input field before you press
 **⌘↩** (Command-Return). Its label tells you what will happen.
 
-[All 28 local actions](#all-28-local-actions) · [Change folders](#change-folders) ·
+[All 32 local actions](#all-32-local-actions) · [Change folders](#change-folders) ·
 [Direct mode](#direct-mode) · [Connect a model](#ask-a-model-a-question) ·
 [Troubleshooting](#troubleshooting)
 
@@ -23,13 +23,14 @@ without signing in. Check the button below the input field before you press
 | Task | What the model receives |
 |---|---|
 | [Select](#select-a-file-by-name), [find](#find-files), [copy](#select-and-copy-in-one-command) or [zip files](#create-a-zip-in-one-command) | Nothing when Copilot recognizes a local command. |
-| [Ask a question](#ask-a-model-a-question) | Your message, language, active side, number of marked items and available actions. |
+| [Ask a question](#ask-a-model-a-question) | Your message and language. For ordinary questions with two ready local panels, Copilot can include up to three recent exchanges with the same model, the active side, number of marked items and available actions. |
 | [Analyze a folder](#analyze-folders-locally) | Nothing during local analysis. If you [send the list](#share-a-folder-list-with-a-model), the model receives your question, filenames and file properties. |
 | [Read documents](#read-documents-and-check-sources) | Nothing while reading locally. With separate approval, the model receives your question and selected excerpts with filenames and source locations. |
 
-With a model connected, an unrecognized command can reach the model as a
-question. Choose **Offline** to prevent this. That setting leaves update
-checks and file server connections unchanged.
+When the button says **Send to ChatGPT**, pressing **⌘↩** sends your
+question with the context shown below the input. A local command that fails stays on your Mac until you explicitly
+send it. Choose **Offline** to keep all questions local. That setting
+leaves update checks and file server connections unchanged.
 
 ## Try a copy without an account
 
@@ -88,10 +89,15 @@ in that panel first. Check the selection again if you switch panels.
 Copying, moving and creating ZIP archives with Copilot require two local
 folders.
 
-## All 28 local actions
+## All 32 local actions
 
 Open the **…** menu in the Copilot toolbar to browse the actions. All
 work without an account. The examples below assume Direct mode is off.
+While you have a draft, actions that would replace it are unavailable.
+Finish the request or empty the input field to use them. For **Copy**
+and **Move**, place the blue cursor on a file. Orange marks take priority.
+**Tab** switches panels from the lists or the Copilot input. It preserves
+your draft and cancels approval for the old panel selection.
 
 | Type this command | What happens when you confirm |
 |---|---|
@@ -99,6 +105,10 @@ work without an account. The examples below assume Direct mode is off.
 | `Select all` | Mark all visible regular files and folders. |
 | `Clear selection` | Remove all marks. |
 | `Invert selection` | Toggle the marks on regular files. |
+| `View the file` | Show the current file using the built-in viewer or Quick Look. |
+| `Edit the file` | Open text in the editor. Use **F4** to open other types in their default apps. |
+| `Rename the file to Notes.txt` | Review the current file and its proposed name in the same folder. |
+| `Switch panels` | Activate the opposite panel. |
 | `Copy selection` | Review the marked items and the destination in the opposite panel. |
 | `Move selection` | Open the move confirmation dialog. Use test files for your first move. |
 | `Create a folder named Invoices` | Review the proposed name `Invoices` in the active folder. |
@@ -124,11 +134,71 @@ work without an account. The examples below assume Direct mode is off.
 | `Duplicate current tab` | Open the current folder in a new tab. |
 | `Swap sides` | Exchange the two displayed folders. Other tabs and navigation histories stay on their original sides. |
 
-Commands that copy, move, zip or rename **the selection** require explicit
-marks. Moving the cursor to a file is insufficient. For
+To copy one file, place the blue cursor on it and click **Copy** or type
+`Please copy the file` or `Bitte kopiere die Datei`. You can leave the
+file unmarked. With a single orange mark, Copilot copies the marked file.
+If several items are marked, the single-file command asks you to choose
+one. Use **Copy** or `Copy` to copy all marks together.
+
+### Copy under a new name
+
+With `Test.zip` on the left and another folder on the right, type
+`Copy Test.zip to the right and rename the copy to HTML.zip` or
+`Kopiere die Datei Test.zip in den rechten Panel Bereich und benenne sie in HTML.zip um`.
+Check both names and the arrow, then choose **Copy** or **Copy Now**.
+The original stays on the left. The copy appears as `HTML.zip` on the
+right. No intermediate `Test.zip` or folder review is required. This
+preview is the approval even with Direct mode off. A conflict at an
+explicit target stops the operation.
+
+You can also use `Copy the file as HTML.zip` or `Move the file as HTML.zip`.
+A move retains the extra confirmation when Direct mode is off. A name
+without an extension inherits the original extension, so `Benenne die
+Datei in xyz um` proposes `xyz.zip` for a ZIP. Use **F2** for an extension
+change. Put names that contain words like “and” in quotation marks.
+
+After copying, try `Rename the copy to Web.zip`. After creating a ZIP,
+try `Benenne das Archiv in Auswahl.zip um`. Copilot can use the latest
+successful single result even on the opposite side. Check the side
+and the name before confirming. Replacing the result, navigating away
+or clearing the conversation invalidates that reference.
+
+Commands that explicitly refer to **the selection** require marks. For
 `Copy selection to the right`, activate the left panel first. Use two
 local folders and finish any running search through subfolders. To
 replace a completed search, confirm a new search in the same panel.
+
+To copy one folder by name, open the destination in the other panel.
+Activate the panel that contains the folder and type `Copy folder Test 4`
+or `Bitte kopiere den Ordner Test 4`. Check the source and destination,
+then press **⌘↩**. Copilot copies the visible folder and its contents.
+You can leave the cursor on another row. The name must match a single
+folder, ignoring case. `Test 40` is a different name. You can also specify
+a direction, as in `Copy Test 4 to the right`, `Kopiere Test 4 nach rechts`
+or `Kannst du bitte den Ordner Test 4 nach rechts kopieren?`. To specify
+both panels, use `Copy folder Test 4 from left to right` or `Kopiere den
+Ordner Test 4 von links nach rechts`. Check the arrow and the paths in the
+preview. The explicit source can be the inactive panel.
+
+For `Copy the folder from left to right`, activate the left panel and
+mark a single folder. `Kopiere den Ordner von links auf die andere Seite`
+works the same way. To copy a literal folder name containing a direction,
+put the name in quotes.
+
+For `Copy the folder`, a blue row shows the cursor. Orange shows a mark.
+If Copilot offers **Mark and Review Copy**, check the name and click
+the button or press **⌘↩**. Copilot marks that row and opens a preview.
+You still confirm the copy separately, even in Direct mode. You can also
+click in the file panel and press **Space** to mark a folder yourself.
+
+If you would like model advice first, **Send to ChatGPT** below the
+local action sends only your original text. After a request to mark an
+item, reply `Marked` or `ist markiert`. Copilot checks the marks in the
+original panels. If you marked a file or several folders for a single
+folder copy, use **Choose Folder…** or **⌘↩** and select one folder for
+review. Your other marks stay in place. Changing panels or folders
+discards the pending request. If you change the marks while answering
+the question, check the fresh preview before confirming.
 
 `Copy folder temp to Test` also works when the destination is active.
 Exactly one panel must show the folder `Test`. The opposite list must
@@ -172,6 +242,22 @@ Open two local folders, click the panel to search and press **⌃⇧P**.
 Check the search term, folder and scope in the preview. Press **⌘↩** to
 start the search. Results and the match count appear in the active panel.
 These searches work offline.
+
+Try `Find summary`, `summary suchen` or `Find files containing summary`. Copilot suggests
+**Part of name**, which finds both `Meeting-Summary.md` and
+`summary_2026.txt`. It ignores case and looks for the letters in order
+as one continuous phrase. It does not correct spelling. To look inside
+files instead, choose **File contents**. To match only the complete
+filename, choose **Exact name** or type `Find file summary`.
+Check the folder and click **Start Search**. Choosing an option alone
+never starts a search, even in Direct mode.
+
+For a phrase, try `Find files with Meeting Summary` or `Find "Meeting Summary"`.
+Both suggest a partial name and can find `Meeting Summary.md`. A space
+matches a space. To match only the name without an extension, type
+`Find file "Meeting Summary"`. Switching panels updates the preview for
+typed searches, including exact names and extensions. Check the new
+folder before starting.
 
 During a longer search through subfolders, look below the search field
 for the match count and elapsed time. When SudoCommander scans folders
@@ -220,7 +306,35 @@ copies only those files. Other marks stay in place. Filters still apply
 and Copilot skips subfolders. `Copy all PDFs` copies the same matches
 without changing any marks.
 
-## Create a ZIP in one command
+## Create a ZIP from search results
+
+Open a local folder on each side. In Copilot, enter `Find all HTML files
+and create a ZIP file`. Choose **Find Files for ZIP** or press **⌘↩**.
+Copilot finds files ending in `.html`, including `.HTML`, in the active
+folder and its subfolders. The reply shows the number of files, the
+destination on the other side and an available archive name.
+For a name fragment, try `Find files containing index and zip them`. This
+includes matching files in subfolders. Add `in this folder only` before
+`and zip them` to stay in the current folder.
+
+- **Show Matches** lists the files with their relative paths.
+- **Create ZIP** packs those files in one click. The archive keeps their
+  relative folders, so `index.html` and `Chapter/index.html` stay separate.
+  The reply shows the archive name when compression finishes.
+- If the name becomes unavailable, review the new name before continuing.
+  Existing files stay intact. Compression temporarily needs local space
+  for a copy of the matching files.
+
+You can also start a search first, ask `How many results?` and then type
+`Zip these files`. Copilot uses the marked matches if you marked any,
+otherwise it uses all matching files. `Zip the results` means all matches.
+`Zip the selected files` requires a selection. Check the count and choose
+**Create ZIP**. These follow-ups work offline. The search results stay on
+your Mac. Switching panels or changing folders, clearing the conversation
+or starting another search retires the previous result action. For an
+incomplete search, run it again or narrow the query before archiving.
+
+## Create a ZIP from the current list
 
 Open the source folder in the active panel and a different local folder
 on the other side. Type `Zip all PNG files` and press **⌘↩** once.
@@ -229,7 +343,21 @@ on the other side. Type `Zip all PNG files` and press **⌘↩** once.
 Check the pattern, match count and destination in the preview. Copilot
 packs the matching visible files into one ZIP. Filters still apply.
 Subfolders, links and unrelated marked files stay out of the archive.
-Use `Select all PDF files and zip them` to mark the matches as well.
+Use `Select all PDF files and zip them` or `Select all HTML files and
+then create a ZIP file from them` to mark the matches as well.
+
+`Find Kanban and create a ZIP file` includes visible files whose names
+contain `Kanban`, including `Kanban.html`, `Kanban03.html` and
+`Kanban Copy.html`. It keeps the current filter and marks. To match
+only the full name, use `Find Kanban.html and create a ZIP`. For an
+exact name without an extension, use `Find file Kanban and create a ZIP`.
+These filename commands search the current list only.
+
+Outside a search, use `Zip the files` for a selection. Only marked items
+go into the archive. If nothing is marked, Copilot asks you to mark
+items first. Moving the cursor alone does not select a file. If you ask
+to find files and also specify an existing selection in the same command,
+Copilot asks which set you want to zip.
 
 With **Direct mode** on, several matches in a folder named `Photos`
 produce `Photos.zip`. A single match named `Photo.png` produces
@@ -243,7 +371,8 @@ the **Direct** label indicate that it is on. The setting persists for
 your macOS user account across model changes and restarts. Turn it off
 in the same place. It affects five actions.
 
-1. **Copy** — Clear the draft, mark a file on the left and check the
+1. **Copy** — Clear the draft, place the cursor on a file on the left
+   or mark several items with **Space** and check the
    destination. **Copy Now →** starts the copy immediately. The arrow
    reverses when the right panel is active. You can also type
    `Copy marked files` and press **⌘↩** once. Name conflicts still
@@ -267,6 +396,25 @@ Model suggestions always require confirmation. Switching Direct mode
 on or off discards the current preview. Direct mode grants no permission
 to share folder lists or document excerpts.
 
+## Use a suggested filename
+
+1. Place the cursor on a local file or mark it. Ask for a single name,
+   for example `What would you name Test.zip if it contains selected HTML files?`
+   If you named the file in your question and it is visible in the
+   opposite panel, you can select it there after the reply.
+2. Check both names under the answer, for example
+   `Test.zip → Selected-HTML-Files.zip`. Click **Rename** to apply that
+   name in the same folder. This works with Direct mode on or off.
+3. You can also type `Then rename the selected file` or
+   `Dann benenne die markierte Datei um`. Check the preview and click
+   **Rename** or press **⌘↩**. This follow-up stays on your Mac.
+
+Copilot uses a single clear name from the latest ordinary answer. It
+checks the selected file, its extension and the availability of the name
+locally. It sends no folder list. If the answer offers several names,
+ask for just one. Changing the file or opening another folder invalidates
+the preview. For a different extension, use **F2**.
+
 ## Rename multiple items
 
 Mark two test files and choose **… → Files and Folders → Rename Selected Items…**.
@@ -285,7 +433,7 @@ successive checks. If Copilot cannot reliably identify a file, it skips
 that file during folder analysis. The rename preview may also be
 unavailable. Check that the list includes every file you expect.
 
-For batch renames, multistep plans and report exports, Copilot checks the
+For renames, multistep plans and report exports, Copilot checks the
 destination volume before making any changes. If the volume cannot reliably
 prevent a rename from overwriting an existing file, Copilot stops. Save the
 report to an APFS folder, or copy your files to one and rename the copies
@@ -375,13 +523,15 @@ structured response. Copilot never switches services automatically.
 
 ### Load a ChatGPT account
 
-When you reopen Copilot with **ChatGPT** as the saved provider, you can
-use local commands without loading the account from Keychain. If the button
-below your question says **Load ChatGPT Account**, pressing **⌘↩** loads
-only the account. Your draft stays in place. Check the account and model,
-then send the question separately.
+If you selected **ChatGPT**, opening Copilot restores your saved account
+and cached models from the macOS Keychain and local settings. Opening the
+sidebar sends no question and starts no sign-in. Choose **Offline** before
+closing Copilot if you prefer to skip this step next time.
 
-Switching from another provider to ChatGPT loads the account immediately.
+If you cancel or deny access, local commands still work. Click **Load
+ChatGPT Account** to retry. Check the account and model, then send your
+question separately. Copilot keeps your draft while loading the account.
+
 For an API or local service, Copilot may read a saved key as soon as you
 reopen it. Checking or renewing a session may also trigger a Keychain
 prompt. Enter your Keychain password only in a trusted macOS dialog.
@@ -389,14 +539,74 @@ Signing in or switching accounts may clear your draft.
 
 ### Send a question
 
-Try asking `Which key opens the copy dialog in SudoCommander?` For an
-ordinary question, Copilot sends what you type. It does not automatically
-attach filenames, paths, file contents or earlier messages. Canceling
+Try asking `Which key opens the copy dialog in SudoCommander?` For a
+follow-up, type your answer in the same conversation. With two ready
+local panels, an ordinary question can include the last three plain
+questions and answers exchanged with this model. Choose **Clear** to
+start fresh. Closing Copilot, changing the account, model or panels,
+or running a local command also resets this context.
+
+Copilot keeps this short history in memory. It excludes local commands,
+file lists, document excerpts and action proposals. Any names or paths
+you type into a question yourself can be included. Canceling a request
 cannot recall information already sent.
 
-Model suggestions require separate confirmation. Review the local preview
-to see exactly what Copilot will do, then verify the result in the file
-manager. The conversation holds up to 20 messages.
+If Copilot cannot turn your request into a local action, look below
+the input field. With ChatGPT connected, click **Send to ChatGPT** or
+press **⌘↩**. The button shows which model service will get your request.
+For a file operation, the model can refer to the current file, an exact
+name in your question, a count of marked files or the last result.
+Copilot resolves the reference on this Mac and shows the affected files.
+You can [run a suggestion](#use-a-suggestion) with one click. If a
+detail is missing, the model can ask a follow-up question.
+
+If a local command is unavailable or the panels have changed, Copilot
+can send just your text. Include only information you intend to share.
+The model can suggest a search or give a text reply. For example, it
+might offer **Start Search** to find PDF files. Check the proposed scope
+before clicking. If the reply asks for a detail, you can edit the
+original request in the field. A text-only request includes no earlier
+messages. For an outstanding copy request you can [mark the items and
+reply directly](#all-32-local-actions).
+
+Typing, switching folders and failed local actions never send the draft.
+When the button changes from a local action to **Send to ChatGPT**, it
+pauses briefly to prevent a double press from sending the text. If you
+see **Load ChatGPT Account**, load the account first. Your text stays
+in the field until you send it.
+
+If a model request fails, use **Retry Question** or **⌘↩** to ask again
+with the current panels. After you cancel a question or Copilot discards
+a suggestion for an earlier panel, click **Retry Question** explicitly.
+The retry can include recent exchanges, the current side, selection
+count and available actions. If a text-only request fails or you cancel it, the draft stays
+in the input field. You can edit it or send it again.
+
+You can ask ordinary questions while a panel is loading or displaying
+search results. If the local panels cannot be verified, Copilot requests
+a text reply. A panel change invalidates pending file actions while a
+text answer can still arrive.
+
+### Use a suggestion
+
+A suggestion shows the action you can take. For example, click **Start
+Search** on a reply offering `Find files containing summary` to search
+immediately. A supported action such as **Sort by Size** runs when you
+click it. Moves, name prompts and conflicts keep their usual checks.
+Receiving a reply alone never runs a command. The action buttons leave
+unsent text intact and never send a second question to the model.
+
+Choose **Review Suggestion** to check or edit a search first. You can
+switch between **Part of name**, **File contents** and **Exact name**.
+A search from an earlier reply opens a fresh preview for the current panel.
+
+Other action suggestions apply only to the original panels and selection.
+Changing them or starting a new command retires the offer. An unambiguous
+action may already have its preview open. Review it before confirming.
+If Copilot cannot recognize a suggested command, it keeps the explanation
+as text. For search terms with several words, try quotation marks as in
+`Find files containing “terms and conditions”`. The conversation holds up
+to 20 messages.
 
 ### Sign out and remove keys
 
@@ -461,13 +671,18 @@ structured responses before opening the document analysis window.
    glass or choose **Analyze Documents…** from the **…** menu. If you're
    already reviewing a folder list, **Read Documents…** opens the same
    file selection. In that case, skip to step 3.
-2. Choose the scope. Leave **Include subfolders** off for now. Click
+2. Choose the scope. Leave **Include subfolders** off for now. With a
+   model connected, you can enter your question here or keep the suggested
+   summary with citations. You can edit it again before sending. Click
    **Show File List** to check filenames and file properties. The
    [folder analysis limits](#analyze-folders-locally) apply.
 3. Uncheck any files you want to exclude. If more than 16 files match,
    choose the files yourself or click **Select First 16**. For scanned
    PDF pages, you can turn on local text recognition (OCR). Copilot
-   starts reading file contents when you click **Read Selection Locally**.
+   starts reading file contents when you click **Preview Text Locally**.
+   If the preview is empty, check the reason beside each filename.
+   **Try Local OCR** appears when Copilot skipped pages without text
+   because text recognition was off. The retry stops at the preview.
 4. Choose an excerpt on the left. On the right, select “Internal note”
    and press Delete. The original file stays unchanged. **Restore Original**
    resets the excerpt. Uncheck it on the left to exclude it entirely.
@@ -488,6 +703,15 @@ structured responses before opening the document analysis window.
    SudoCommander checks the source numbers and requires the first report
    to cite every submitted document at least once. Read each cited excerpt
    to judge whether it supports the claim.
+
+If a panel reloads before you read the files, Copilot checks the scope and
+file list again. It keeps your selection when the checks match. If files
+or panels change, save any reports you need under **Results**
+before clicking **Refresh Document Scope**. Check the folders and show
+the file list again. Your question stays in place. Copilot clears the
+previous selection, excerpts, approval and reports from the dialog.
+After replacing an existing list or choosing **Change Scope…**, check
+the files you want to read again.
 
 ### Ask follow-up questions and save reports
 
@@ -518,6 +742,11 @@ the plan.
 ### What the preview can read
 
 - **PDF** shows text by page, with optional local OCR for scanned pages.
+  OCR can also help when a page contains only spaces, replacement
+  characters or invisible formatting characters in its text layer.
+  If some pages yield text and others do not, check the warning above
+  the excerpts. **Back to Files** clears your edits and offers **Try
+  Local OCR**. Review the new preview before sharing any excerpts.
   Copilot checks up to 200 pages and attempts OCR on up to 30 pages per
   PDF. It skips pages with annotations that could cover content. A PDF's
   text layer can contain invisible text. Never rely on a visual cover
@@ -555,7 +784,7 @@ selection before sending.
   that only marks files, just the active panel needs a local folder.
 - **The reply was incomplete or invalid.** Copilot prepared no action.
   Check that the selected model supports structured responses. For file
-  operations, you can also choose a [local action](#all-28-local-actions).
+  operations, you can also choose a [local action](#all-32-local-actions).
 - **An operation started, but the result is unclear.** Check the status
   bar, source and destination before trying again. Completed changes may
   still be in place. Avoid editing the same files in other apps while the

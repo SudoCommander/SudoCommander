@@ -1,7 +1,7 @@
 import XCTest
 @testable import SudoCommander
 
-private actor CopilotStubServer {
+actor CopilotStubServer {
     private(set) var requests: [URLRequest] = []
     private(set) var replies = 0
     private var held: CheckedContinuation<Void, Never>?
@@ -55,10 +55,10 @@ private actor SignOutPause {
 
 @MainActor
 final class CopilotSessionTests: XCTestCase {
-    private var app: AppViewModel!
+    var app: AppViewModel!
     private var suite: String!
-    private var defaults: UserDefaults!
-    private var root: URL!
+    var defaults: UserDefaults!
+    var root: URL!
 
     override func setUp() async throws {
         suite = "CopilotSessionTests-" + UUID().uuidString
@@ -83,7 +83,7 @@ final class CopilotSessionTests: XCTestCase {
         try FileManager.default.removeItem(at: root)
     }
 
-    private func waitFor(_ condition: () async -> Bool, line: UInt = #line) async throws {
+    func waitFor(_ condition: () async -> Bool, line: UInt = #line) async throws {
         for _ in 0..<250 {
             if await condition() { return }
             try await Task.sleep(for: .milliseconds(10))
@@ -91,7 +91,7 @@ final class CopilotSessionTests: XCTestCase {
         XCTFail("Timed out", line: line)
     }
 
-    private func session(_ service: CopilotStubServer, provider: CopilotProvider) async throws -> CopilotSession {
+    func session(_ service: CopilotStubServer, provider: CopilotProvider) async throws -> CopilotSession {
         let client = CopilotClient { try await service.respond($0) }
         let session = CopilotSession(defaults: defaults, client: client, keys: CopilotKeys(inMemory: true))
         session.toggle(app)
@@ -124,7 +124,7 @@ final class CopilotSessionTests: XCTestCase {
         XCTAssertTrue(requests.isEmpty)
     }
 
-    func test_Question_NoAutomaticContactOrHistoryAndModelProposalRequiresAnotherSubmit() async throws {
+    func test_Question_NoAutomaticContactOrLocalHistoryAndModelProposalRequiresAnotherSubmit() async throws {
         let server = CopilotStubServer()
         let session = try await session(server, provider: .local)
         session.refreshModels()
@@ -177,9 +177,10 @@ final class CopilotSessionTests: XCTestCase {
         session.cancelFromInput()
         XCTAssertFalse(session.busy)
         XCTAssertFalse(session.canSubmit)
+        XCTAssertTrue(session.canRepeatQuestion)
         XCTAssertEqual(session.draft, question)
         let hint = session.hint
-        XCTAssertEqual(hint, String(localized: "Request cancelled. Edit the text to send it again."))
+        XCTAssertEqual(hint, String(localized: "Request cancelled. Your draft is still here."))
         session.submit()
         await server.release()
         try await waitFor { await server.replies == 1 }
@@ -189,6 +190,7 @@ final class CopilotSessionTests: XCTestCase {
 
         session.draft = "Which reports should I highlight?"
         try await waitFor { session.canSubmit }
+        XCTAssertFalse(session.canRepeatQuestion)
         XCTAssertTrue(session.hint.isEmpty)
         XCTAssertTrue(session.messages.isEmpty)
         XCTAssertNil(session.preview)
@@ -311,7 +313,6 @@ final class CopilotSessionTests: XCTestCase {
             let session = CopilotSession(defaults: defaults, oauth: CopilotOAuth(store: store, transport: transport))
             session.toggle(app)
             session.provider = .chatGPT
-            if session.accountPending { session.loadChatGPTAccount() }
             try await waitFor { !session.busy }
             session.dismissWelcome()
             XCTAssertTrue(session.activeAccount?.signedIn == true)
@@ -388,6 +389,9 @@ final class CopilotSessionTests: XCTestCase {
         session.submit()
         XCTAssertTrue(app.left.selection.isEmpty)
         session.choose(.selectAll)
+        XCTAssertEqual(session.draft, "Different question")
+        session.draft = ""
+        session.choose(.selectAll)
         try await waitFor { session.canSubmit }
         app.left.selection = [try XCTUnwrap(app.left.items.first { $0.kind == .regularFile }).id]
         session.submit()
@@ -409,7 +413,7 @@ final class CopilotSessionTests: XCTestCase {
         session.toggle(app)
     }
 
-    func test_StoredChatGPT_LocalCommandsNeverReadKeychainOrSendNames() async throws {
+    func test_StoredChatGPT_AutoLoadsOnceAndLocalCommandsNeverRetryOrSendNames() async throws {
         let fixture = CopilotOAuthFixture()
         fixture.denyReads()
         let server = CopilotStubServer()
@@ -418,24 +422,24 @@ final class CopilotSessionTests: XCTestCase {
                                      oauth: CopilotOAuth(store: fixture.store))
         session.toggle(app)
         try await waitFor { !session.busy }
-        XCTAssertEqual(fixture.readCount, 0)
-        XCTAssertTrue(session.notice.isEmpty)
+        XCTAssertEqual(fixture.readCount, 1)
+        XCTAssertEqual(session.notice, CopilotOAuthError.storage.localizedDescription)
         session.draft = "markiere private name"
         session.submit()
         try await waitFor { !session.busy }
         XCTAssertEqual(app.left.selection.count, 1)
-        XCTAssertEqual(fixture.readCount, 0)
+        XCTAssertEqual(fixture.readCount, 1)
         session.draft = "Question for the model"
         try await waitFor { session.canSubmit }
         XCTAssertEqual(session.primaryTitle, String(localized: "Load ChatGPT Account"))
         session.submit()
         try await waitFor { !session.busy }
-        XCTAssertEqual(fixture.readCount, 1)
+        XCTAssertEqual(fixture.readCount, 2)
         XCTAssertTrue(session.accountPending)
         XCTAssertEqual(session.draft, "Question for the model")
         session.draft = "select *.pdf"
         try await waitFor { session.preview != nil }
-        XCTAssertEqual(fixture.readCount, 1)
+        XCTAssertEqual(fixture.readCount, 2)
         let requests = await server.requests
         XCTAssertTrue(requests.isEmpty)
         session.toggle(app)
@@ -514,7 +518,7 @@ final class CopilotSessionTests: XCTestCase {
         }
     }
 
-    func test_Keychain_OneReadPerExplicitLoadAndNoRetryAfterDenial() async throws {
+    func test_Keychain_OneReadPerOpenAndNoRetryAfterDenial() async throws {
         for signingOut in [false, true] {
             let fixture = CopilotOAuthFixture()
             let login = CopilotOAuthSession(access: "fixture", refresh: nil, identity: "id", nonce: "nonce",
@@ -532,7 +536,6 @@ final class CopilotSessionTests: XCTestCase {
             session.toggle(app)
             XCTAssertTrue(session.accountPending)
             XCTAssertEqual(fixture.readCount, 0)
-            session.loadChatGPTAccount()
             try await waitFor { !session.busy }
             XCTAssertEqual(fixture.readCount, 1)
             XCTAssertEqual(session.accounts.map(\.id), [first.id, second.id])
@@ -544,7 +547,6 @@ final class CopilotSessionTests: XCTestCase {
             XCTAssertTrue(session.accounts.isEmpty)
             XCTAssertNil(session.activeAccount)
             XCTAssertEqual(fixture.readCount, 1)
-            session.loadChatGPTAccount()
             try await waitFor { !session.busy }
             XCTAssertEqual(fixture.readCount, 2)
             XCTAssertEqual(session.activeAccount?.id, second.id)
@@ -594,9 +596,8 @@ final class CopilotSessionTests: XCTestCase {
         session.provider = .chatGPT
         session.toggle(app)
         session.draft = "What would you select?"
-        try await waitFor { session.canSubmit }
-        session.submit()
         try await waitFor { !session.busy }
+        XCTAssertTrue(session.showWelcome)
         XCTAssertEqual(fixture.readCount, 1)
         XCTAssertFalse(session.accountPending)
         XCTAssertEqual(session.draft, "What would you select?")
@@ -616,6 +617,9 @@ final class CopilotSessionTests: XCTestCase {
         XCTAssertNil(session.preview)
         XCTAssertTrue(session.messages.isEmpty)
         XCTAssertTrue(session.draft.isEmpty)
+        XCTAssertFalse(session.readyToAsk)
+        XCTAssertFalse(session.canSubmit)
+        XCTAssertFalse(session.canRepeatQuestion)
         XCTAssertFalse(session.notice.isEmpty)
         session.toggle(app)
     }
@@ -767,14 +771,17 @@ final class CopilotSessionTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: app.right.currentURL.path), [])
     }
 
-    func test_DirectMode_CopyButtonRunsOnlyForExplicitMarksAndMoveWaits() async throws {
+    func test_DirectMode_MoveWaitsForApprovalForCursorOrMarks() async throws {
         let session = try await session(CopilotStubServer(), provider: .offline)
         session.directMode = true
         let file = try XCTUnwrap(app.left.items.first { $0.kind == .regularFile })
         let target = app.right.currentURL.appendingPathComponent(file.name)
         app.left.setCursor(file.id)
-        session.choose(.copy)
+        session.choose(.move)
         try await waitFor { !session.busy }
+        XCTAssertEqual(session.preview?.action, .move)
+        XCTAssertFalse(app.isFileOperationActive)
+        session.cancel()
         XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
         app.left.selection = [file.id]
         session.choose(.move)
@@ -865,7 +872,7 @@ extension CopilotSessionTests {
         await app.right.load()
     }
 
-    private func hits() -> [String] {
+    func hits() -> [String] {
         app.activePanel.items.filter { !$0.isParentEntry }.map(\.name).sorted()
     }
 

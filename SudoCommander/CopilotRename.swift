@@ -84,10 +84,10 @@ struct CopilotRenameRequest: Identifiable {
 
     /// Check the entire list before the first write. The target must still
     /// be absent at the final exclusive rename, even for broken symlinks.
-    private func checkedRows(_ rule: CopilotRenameRule, at parent: CopilotDirectory) async throws -> [Row] {
-        guard preview.action == .multiRename, !items.isEmpty else { throw Self.stale }
+    private func checkedRows(_ rows: [Row], at parent: CopilotDirectory) async throws -> [Row] {
+        guard preview.action == .multiRename || preview.action == .renameFile, !items.isEmpty else { throw Self.stale }
         try parent.checkExclusiveRename()
-        let changes = rows(for: rule).filter(\.changes)
+        let changes = rows.filter(\.changes)
         guard !changes.isEmpty else { return [] }
         try await preview.validateRename()
         let names = changes.map(\.target)
@@ -135,7 +135,21 @@ struct CopilotRenameRequest: Identifiable {
 
     func validate(_ rule: CopilotRenameRule) async throws -> Int {
         let parent = try CopilotDirectory(folder, expected: preview.sourceDirectoryID)
-        return try await checkedRows(rule, at: parent).count
+        return try await checkedRows(rows(for: rule), at: parent).count
+    }
+
+    private func singleRow(_ target: String) throws -> Row {
+        guard items.count == 1, let item = items.first, item.kind == .regularFile, target != item.name else { throw Self.stale }
+        return Row(item: item, target: target)
+    }
+
+    func validateSingle(_ target: String) async throws {
+        let parent = try CopilotDirectory(folder, expected: preview.sourceDirectoryID)
+        _ = try await checkedRows([singleRow(target)], at: parent)
+    }
+
+    func runSingle(_ target: String, progress: FileOperationService.ProgressCallback) async throws -> Int {
+        try await run(rows: [singleRow(target)], progress: progress)
     }
 
     /// An exclusive rename protects the target name, but a different source
@@ -152,9 +166,13 @@ struct CopilotRenameRequest: Identifiable {
     }
 
     func run(_ rule: CopilotRenameRule, progress: FileOperationService.ProgressCallback) async throws -> Int {
+        try await run(rows: rows(for: rule), progress: progress)
+    }
+
+    private func run(rows: [Row], progress: FileOperationService.ProgressCallback) async throws -> Int {
         let parent = try CopilotDirectory(folder, expected: preview.sourceDirectoryID)
         defer { withExtendedLifetime(parent) {} }
-        let changes = try await checkedRows(rule, at: parent)
+        let changes = try await checkedRows(rows, at: parent)
         let listing = POSIXFileSystem.storedNameListing(in: folder)
         try await preview.validateRename()
         var previous: (row: Row, name: String)?

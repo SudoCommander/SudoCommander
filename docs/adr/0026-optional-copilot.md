@@ -37,9 +37,20 @@ service by providing a settings file.
 ## Consequences
 
 - Ordinary model requests include the typed text, language, active side,
-  number of marks and instructions describing the actions. File lists,
-  file contents, panel paths and earlier messages are never auto-attached.
-  Users can include sensitive information in the text they type.
+  number of marks and instructions describing the actions. To interpret
+  follow-ups, they can carry up to three completed plain exchanges with
+  the same model (at most 4 KiB per pair) in the same panel context.
+  The input area discloses this before submission. Text-only advice,
+  inventories and document requests use separate inputs without history.
+  Local paths, listings and file contents stay out of chat unless the
+  user includes them in a message.
+- Opening Copilot with ChatGPT selected reads the stored account once.
+  A denied or canceled read requires an explicit retry. The account read
+  cannot initiate a sign-in, a catalog refresh or a chat request.
+- A local copy can use an exact visible folder name. A reply such as
+  “marked” can resume an outstanding selection request only from a parsed
+  user command. It requires fresh marks and review in the original panels.
+  Model text supplies neither file identities nor permission to copy.
 - A new draft, panel change or account change invalidates pending work.
   Transfers check local identities before handing off to the copy/move
   service. Tree checks cost time and memory and cannot make subsequent

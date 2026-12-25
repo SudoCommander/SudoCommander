@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.4 beta — 2026-12-25
+
+- Press **Tab** to switch panes after using toolbar controls or typing
+  in Copilot. Your draft stays in the sidebar.
+- Place the cursor on a file and type `Copy the file as Minutes.pdf`
+  to copy a PDF under a new name. Check the destination and confirm once.
+  The original stays in place. Orange marks take priority over the cursor.
+- Ask Copilot to rename the copy or a ZIP you just created. A single
+  filename suggested in conversation can be used with one click after
+  you check the preview. These operations need no folder list.
+- Put names with spaces in quotation marks. Copilot rejects model
+  suggestions that use only part of a quoted filename.
+- Search by name and create a ZIP from the results. Copy a folder by
+  name or choose one when Copilot needs clarification. You can also
+  view files, edit text and switch panes from the sidebar.
+- Review document excerpts and sources before sending a question.
+  The document preview handles selection changes and offers local OCR
+  for more scanned pages.
+- Opening Copilot with ChatGPT selected restores your saved account.
+  Ordinary questions can include up to three recent exchanges with the
+  same model. Choose **Offline** to use local commands without a model.
+  See the [Copilot guide](docs/copilot.md) and [privacy details](SECURITY.md).
+
 ## 0.10.2 beta — 2026-12-23
 
 - Use **Help** to report a bug, suggest an improvement or ask a question

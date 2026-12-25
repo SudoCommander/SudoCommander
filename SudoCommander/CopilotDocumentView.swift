@@ -38,12 +38,17 @@ struct CopilotDocumentActions: View {
             }
             Spacer()
             cancelButton
-            Button("Read Selection Locally") {
-                guard !analysis.busy, documents.canRead else { return }
-                documents.read()
+            if documents.canRetryWithOCR {
+                if documents.warnings.isEmpty {
+                    Button("Preview Text Locally", action: documents.read)
+                }
+                Button("Try Local OCR", action: documents.retryWithOCR)
+                    .buttonStyle(.borderedProminent)
+            } else if !documents.files.isEmpty {
+                Button("Preview Text Locally", action: documents.read)
+                    .disabled(!documents.canRead)
+                    .buttonStyle(.borderedProminent)
             }
-            .disabled(!documents.canRead)
-            .buttonStyle(.borderedProminent)
         case .excerpts:
             Button("Back to Files", action: documents.backToFiles)
             if !documents.reports.isEmpty {
@@ -109,15 +114,24 @@ struct CopilotDocumentActions: View {
     }
 }
 
-private struct CopilotDocumentFiles: View {
+struct CopilotDocumentFiles: View {
     @ObservedObject var analysis: CopilotAnalysis
     let inventory: CopilotInventory
     @ObservedObject var documents: CopilotDocuments
+    private var selectedPDF: Bool {
+        documents.files.contains { documents.selectedFiles.contains($0.id) && $0.url.pathExtension.lowercased() == "pdf" }
+    }
 
     var body: some View {
         let files = documents.files
         VStack(alignment: .leading, spacing: 10) {
-            CopilotRootLabel(fromLeft: analysis.fromLeft, url: inventory.request.source)
+            HStack {
+                CopilotRootLabel(fromLeft: analysis.fromLeft, url: inventory.request.source)
+                Spacer()
+                if inventory.request.recursive {
+                    Label("Including subfolders", systemImage: "folder").foregroundStyle(Color.themeInfoText)
+                }
+            }
             if let other = inventory.request.destination {
                 CopilotRootLabel(fromLeft: !analysis.fromLeft, url: other)
             }
@@ -125,9 +139,6 @@ private struct CopilotDocumentFiles: View {
                 Text("Selected: \(documents.selectedFiles.count) of \(files.count)").fontWeight(.semibold)
                 if analysis.busy {
                     Text("Files read: \(documents.readCount)").monospacedDigit()
-                }
-                if !documents.warnings.isEmpty {
-                    CopilotDocumentNotices(warnings: documents.warnings)
                 }
                 Spacer()
                 Button {
@@ -153,20 +164,62 @@ private struct CopilotDocumentFiles: View {
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
                 .overlay {
                     if files.isEmpty {
-                        Text("No supported documents in this list.").foregroundStyle(Color.themeInfoText)
+                        VStack(spacing: 5) {
+                            Text("No supported documents in this list.").fontWeight(.medium)
+                            Text("Change the scope or include subfolders.")
+                                .foregroundStyle(Color.themeInfoText)
+                        }
                     }
                 }
                 omissions
                     .frame(width: 290)
             }
-            Divider()
-            Toggle("Use local text recognition (OCR) on scanned PDF pages", isOn: $documents.ocr)
-                .disabled(analysis.busy)
-            Label("Reads only the selected files on this Mac. Review excerpts before sending anything.",
-                  systemImage: "checkmark.shield")
-                .font(.callout)
-                .foregroundStyle(Color.themeInfoText)
+            if !documents.warnings.isEmpty && !analysis.needsDocumentRefresh { readProblem }
+            if selectedPDF && !documents.canRetryWithOCR && (documents.warnings.isEmpty || documents.ocr) {
+                Toggle("Use local text recognition (OCR) on scanned PDF pages", isOn: $documents.ocr)
+                    .disabled(analysis.busy)
+            }
+            if !files.isEmpty && documents.selectedFiles.isEmpty {
+                Text("Choose up to 16 documents to preview.").foregroundStyle(Color.themeInfoText)
+            } else if !files.isEmpty {
+                Label("Only selected files are read on this Mac. Nothing is sent during the preview.",
+                      systemImage: "checkmark.shield")
+                    .font(.callout)
+                    .foregroundStyle(Color.themeInfoText)
+            }
         }
+    }
+
+    var warningList: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // Selection and OCR changes can clear the live warnings before SwiftUI lays out these rows.
+            ForEach(Array(documents.warnings.enumerated()), id: \.offset) { _, warning in
+                Text(verbatim: warning)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var readProblem: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(documents.canRetryWithOCR
+                  ? String(localized: "No text to preview. Try text recognition on the scanned pages.")
+                  : String(localized: "No text to preview. Check the files or choose different documents."),
+                  systemImage: "exclamationmark.triangle")
+                .fontWeight(.medium)
+                .foregroundStyle(Color.themeWarningText)
+            let reasons = warningList
+            ViewThatFits(in: .vertical) {
+                reasons.fixedSize(horizontal: false, vertical: true)
+                ScrollView { reasons }
+            }
+            .frame(maxHeight: 65)
+        }
+        .padding(10)
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
     }
 
     private func row(_ file: CopilotInventoryEntry) -> some View {
@@ -184,7 +237,12 @@ private struct CopilotDocumentFiles: View {
             }
         )) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "#\(file.id) · \(file.relativePath)").fixedSize(horizontal: false, vertical: true)
+                let name = file.url.lastPathComponent
+                let duplicate = documents.files.contains {
+                    $0.id != file.id && $0.url.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
+                }
+                Text(verbatim: duplicate ? "#\(file.id) · \(file.relativePath)" : file.relativePath)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: CopilotInventoryList.metadata(for: file, fromLeft: analysis.fromLeft))
                     .font(.caption)
                     .foregroundStyle(Color.themeInfoText)
@@ -206,16 +264,20 @@ private struct CopilotDocumentFiles: View {
                     Label("File list shortened at the inventory limit.", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Color.themeWarningText)
                 }
-                Text("Skipped in the folder scan: \(inventory.skipped)")
-                Text("Unsupported files: \(documents.unsupportedCount)")
-                Text("Over 32 MiB: \(documents.oversizedCount)")
+                if inventory.skipped > 0 { Text("Skipped in the folder scan: \(inventory.skipped)") }
+                if documents.unsupportedCount > 0 { Text("Unsupported files: \(documents.unsupportedCount)") }
+                if documents.oversizedCount > 0 { Text("Over 32 MiB: \(documents.oversizedCount)") }
                 if inventory.request.scope == .active || inventory.request.scope == .both {
                     Text("This list can include entries outside the panel filters.")
                         .foregroundStyle(Color.themeInfoText)
                 }
-                Divider()
-                Text("Each PDF is checked up to page 200, with OCR on at most 30 image pages.")
-                Text("Spreadsheets use saved values. Hidden or protected content may be missing.")
+                if selectedPDF {
+                    Divider()
+                    Text("Each PDF is checked up to page 200, with OCR on at most 30 image pages.")
+                }
+                if documents.files.contains(where: { $0.url.pathExtension.lowercased() == "xlsx" }) {
+                    Text("Spreadsheets use saved values. Hidden or protected content may be missing.")
+                }
             }
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
@@ -236,6 +298,12 @@ struct CopilotExcerptView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             selectionBar
+            if documents.omittedScans && !analysis.needsDocumentRefresh {
+                Text("Some PDF pages had no readable text. Go back to Files to try local OCR. Going back clears your edits.")
+                    .font(.callout)
+                    .foregroundStyle(Color.themeWarningText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(alignment: .top, spacing: 16) {
                 sourceList.frame(width: 308)
                 if let source = activeSource {
@@ -468,8 +536,26 @@ private struct CopilotExcerptEditor: NSViewRepresentable {
     }
 }
 
-private struct CopilotDocumentResults: View {
+struct CopilotDocumentResults: View {
     @ObservedObject var documents: CopilotDocuments
+
+    func reportChoices(selectedID: UUID) -> some View {
+        // A pending menu can outlive the reports. Keep just its labels and stable IDs.
+        let choices = documents.reports.enumerated().map { index, report in
+            (id: report.id, title: "#\(index + 1) · \(report.question.prefix(120))")
+        }
+        return ForEach(choices, id: \.id) { choice in
+            Button {
+                documents.selectReport(id: choice.id)
+            } label: {
+                if choice.id == selectedID {
+                    Label(choice.title, systemImage: "checkmark")
+                } else {
+                    Text(verbatim: choice.title)
+                }
+            }
+        }
+    }
 
     var body: some View {
         if let current = documents.current {
@@ -477,19 +563,7 @@ private struct CopilotDocumentResults: View {
                 HStack {
                     Text("Your question").fontWeight(.semibold)
                     Menu {
-                        ForEach(documents.reports.indices, id: \.self) { index in
-                            let report = documents.reports[index]
-                            Button {
-                                documents.reportIndex = index
-                            } label: {
-                                let prompt = "#\(index + 1) · \(report.question.prefix(120))"
-                                if report.id == current.id {
-                                    Label(prompt, systemImage: "checkmark")
-                                } else {
-                                    Text(verbatim: prompt)
-                                }
-                            }
-                        }
+                        reportChoices(selectedID: current.id)
                     } label: {
                         Text(verbatim: current.question)
                             .lineLimit(1)

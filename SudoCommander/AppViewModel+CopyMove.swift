@@ -463,11 +463,19 @@ extension AppViewModel {
     /// let the reload prune vanished rows without clearing unrelated selections.
     func runLocalCopyMove(isMove: Bool, items: [FileItem], target: CopyMoveTarget,
                           source: PanelViewModel, dest: PanelViewModel, clearMarks: Bool = true,
-                          approval: TransferSource.Approval? = nil) {
+                          approval: TransferSource.Approval? = nil,
+                          finished: ((String, URL?) -> Void)? = nil) {
         let operations = self.operations
         let activePanel = source
         let inactivePanel = dest
-        let resolver = makeConflictResolver(mergeSkipsUnchanged: !isMove)
+        let resolve = makeConflictResolver(mergeSkipsUnchanged: !isMove)
+        var hadConflict = false
+        let resolver: FileOperationService.ConflictResolver = { original, proposed in
+            hadConflict = true
+            // A late conflict must not redirect an explicitly named Copilot transfer.
+            if approval != nil && target.singleName != nil { return nil }
+            return await resolve(original, proposed)
+        }
         let actionable = items.filter { !$0.isParentEntry }
         let single: FileItem? = actionable.count == 1 ? actionable[0] : nil
         let dir = target.directory
@@ -494,15 +502,16 @@ extension AppViewModel {
         let originSource = activePanel.currentURL
         let originDest = inactivePanel.currentURL
 
+        var result: URL?
         runAsyncOperation(
             kind: isMove ? .move : .copy,
             destinationName: dir.lastPathComponent,
             operation: { progress in
                 if let single, let exact {
                     return isMove
-                        ? try await operations.move(item: single, toExactDestination: exact,
+                        ? try await operations.move(item: single, toExactDestination: exact, approval: approval,
                                                     progress: progress, conflictResolver: resolver)
-                        : try await operations.copy(item: single, toExactDestination: exact,
+                        : try await operations.copy(item: single, toExactDestination: exact, approval: approval,
                                                     progress: progress, conflictResolver: resolver)
                 } else {
                     return isMove
@@ -513,10 +522,14 @@ extension AppViewModel {
                 }
             },
             successMessage: { [operations] count in
+                if finished != nil, count == 1, !hadConflict, let single, single.kind == .regularFile {
+                    result = exact ?? dir.appendingPathComponent(single.name, isDirectory: false)
+                }
                 let base = isMove ? String(localized: "Moved: \(count) items") : String(localized: "Copied: \(count) items")
                 return base + Self.skippedEntriesSuffix(operations) + (target.createdFolderNote ?? "")
             },
             completion: { [weak self] in
+                if let self { finished?(self.statusMessage, result) }
                 if inactivePanel.currentURL == originDest {
                     inactivePanel.reload()
                 } else {

@@ -100,8 +100,8 @@ enum CopilotMenuGroup: CaseIterable {
 
     var actions: [CopilotAction] {
         switch self {
-        case .files: return [.copy, .move, .newFolder, .multiRename, .packZip]
-        case .panels: return [.showFolderRight, .showFolderLeft, .compare, .sync, .swapTabs]
+        case .files: return [.viewFile, .editFile, .renameFile, .copy, .move, .newFolder, .multiRename, .packZip]
+        case .panels: return [.switchPanel, .showFolderRight, .showFolderLeft, .compare, .sync, .swapTabs]
         case .selection: return [.markMask, .selectAll, .unmark, .invert]
         case .visibility: return [.search, .quickFilter, .showHidden, .hideHidden]
         case .sorting: return [.sortName, .sortExtension, .sortSize, .sortDate]
@@ -117,7 +117,7 @@ struct CopilotCopyButton: Equatable {
     let source: PanelSide
     let context: CopilotContext?
 
-    var enabled: Bool { !direct || context?.canQuickCopy == true }
+    var enabled: Bool { context?.canQuickCopy == true }
 
     func matches(_ current: Self, for action: CopilotAction) -> Bool {
         guard action.isSelectionOnly, let context, let updated = current.context else { return self == current }
@@ -130,10 +130,33 @@ struct CopilotCopyButton: Equatable {
     }
 
     var help: String {
+        if let failure = context?.quickCopyFailure { return failure.localizedDescription }
+        if let file = context?.cursorFileForCopy {
+            return direct ? String(localized: "Copy “\(file.name)” to the other panel now")
+                : String(localized: "Preview copying “\(file.name)” to the other panel")
+        }
         guard direct else { return String(localized: "Preview copying the marked items") }
         return source == .left
             ? String(localized: "Copy the marked items from left to right now")
             : String(localized: "Copy the marked items from right to left now")
+    }
+}
+
+private struct CopilotFilenamePreview: View {
+    let offer: CopilotFilename.Offer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let output = offer.name.previous {
+                Text(verbatim: output.fromLeft ? String(localized: "Left") : String(localized: "Right"))
+                    .font(.caption).foregroundStyle(Color.themeInfoText)
+            }
+            Text(verbatim: offer.name.source.name)
+            Text(verbatim: "→ " + offer.name.target).fontWeight(.semibold)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+        .padding(.vertical, 4)
     }
 }
 
@@ -148,13 +171,13 @@ private struct CopilotView: View {
 
     var body: some View {
         let displayed = copyButton
-        let copyEnabled = displayed.enabled
+        let copyEnabled = displayed.enabled && copilot.draft.isEmpty
         VStack(spacing: 0) {
             header
             Divider()
             VStack(spacing: 10) {
                 VStack(spacing: 9) {
-                    if copilot.provider != .offline {
+                    if copilot.provider != .offline && !copilot.canLoadForAdvice && !(copilot.accountPending && copilot.readyToAsk) {
                         CopilotModelChoice(openSettings: openSettings)
                             .disabled(copilot.editingAction != nil)
                     }
@@ -178,7 +201,9 @@ private struct CopilotView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { _ in
             restoreAnalysisFocus()
+            copilot.resumeDraftAfterSheet()
         }
+        .onChange(of: app.hasActiveModal) { _, open in if !open { copilot.resumeDraftAfterSheet() } }
         .sheet(isPresented: $settings, onDismiss: resume) {
             CopilotViewSettings()
                 .environmentObject(copilot)
@@ -259,7 +284,7 @@ private struct CopilotView: View {
         if let preview = copilot.preview, preview.action == .copy || preview.action == .move {
             return CopilotCopyButton(direct: copilot.directMode, source: preview.fromLeft ? .left : .right, context: nil)
         }
-        let ready = copilot.directMode && canChoose && copilot.draft.isEmpty && !app.activePanel.selection.isEmpty
+        let ready = canChoose && copilot.draft.isEmpty
         return CopilotCopyButton(direct: copilot.directMode, source: app.activeSide, context: ready ? CopilotActions.context(app) : nil)
     }
 
@@ -270,7 +295,8 @@ private struct CopilotView: View {
     }
 
     private func actions(_ displayed: CopilotCopyButton, copyEnabled: Bool) -> some View {
-        HStack(spacing: 4) {
+        let copyHelp = copilot.draft.isEmpty ? displayed.help : (copilot.transferHint ?? displayed.help)
+        return HStack(spacing: 4) {
             Button { choose(.copy, displayed: displayed) } label: {
                 if displayed.direct {
                     Text(verbatim: displayed.title)
@@ -278,12 +304,14 @@ private struct CopilotView: View {
                     Label(displayed.title, systemImage: "doc.on.doc")
                 }
             }
-            .help(displayed.help)
-            .accessibilityLabel(Text(verbatim: displayed.help))
+            .help(copyHelp)
+            .accessibilityLabel(Text(verbatim: copyHelp))
             .controlSize(.small)
             .disabled(!copyEnabled)
             Button { choose(.move, displayed: displayed) } label: { Label("Move", systemImage: "arrow.right.square") }
                 .controlSize(.small)
+                .disabled(copilot.transferHint != nil)
+                .help(copilot.transferHint ?? String(localized: "Move"))
             Spacer(minLength: 0)
             Button { analyze(documents: false) } label: {
                 Label("Analyze Folder…", systemImage: "list.bullet.rectangle")
@@ -306,7 +334,8 @@ private struct CopilotView: View {
                             Button(menuTitle(action, displayed: displayed)) {
                                 choose(action, displayed: displayed)
                             }
-                            .disabled(action == .copy && !copyEnabled)
+                            .disabled(!copilot.draft.isEmpty || (action == .copy && !copyEnabled)
+                                      || (action == .move && !copilot.canMoveSelectionOrCursor))
                         }
                     }
                 }
@@ -340,8 +369,8 @@ private struct CopilotView: View {
 
     private func choose(_ action: CopilotAction, displayed: CopilotCopyButton) {
         app.panelCommand {
-            guard canChoose, displayed.matches(copyButton, for: action), action != .copy || displayed.enabled else { return }
-            if let editor = NSApp.keyWindow?.firstResponder as? CopilotTextView, editor.hasMarkedText() { return }
+            guard canChoose, currentInput, copilot.draft.isEmpty, displayed.matches(copyButton, for: action),
+                  action != .copy || displayed.enabled else { return }
             copilot.choose(action)
             focusToken = UUID()
         }
@@ -378,6 +407,13 @@ private struct CopilotView: View {
                     .padding(.vertical, 2)
                 }
                 .onChange(of: copilot.messages.last?.id, initial: true) { reader.scrollTo("end", anchor: .bottom) }
+                .onChange(of: copilot.renameOffer?.id) { reader.scrollTo("end", anchor: .bottom) }
+                .onChange(of: copilot.lastSearch?.proposedTarget) {
+                    if copilot.lastSearch?.messageID == copilot.messages.last?.id { reader.scrollTo("end", anchor: .bottom) }
+                }
+                .onChange(of: copilot.busy) {
+                    if !copilot.busy && copilot.messages.last?.suggestions.isEmpty == false { reader.scrollTo("end", anchor: .bottom) }
+                }
                 .onChange(of: copilot.notice) { reader.scrollTo("end", anchor: .bottom) }
             }
         }
@@ -402,9 +438,44 @@ private struct CopilotView: View {
             Text(message.isUser ? String(localized: "You") : String(localized: "Copilot"))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(Color.themeAccentText)
-            Text(verbatim: message.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            if let search = copilot.lastSearch, search.messageID == message.id, let matches = search.matches {
+                CopilotSearchResponse(search: search, matches: matches, summary: search.summary ?? message.text,
+                                      canArchive: copilot.canArchiveSearch(message.id)) { target in
+                    app.panelCommand {
+                        guard !settings, currentInput else { return }
+                        copilot.archiveSearch(message.id, target: target)
+                    }
+                }
+            } else {
+                let filename = message.id == copilot.messages.last?.id ? copilot.renameOffer?.name : nil
+                Text(verbatim: filename?.displayAnswer(message.text) ?? message.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            if let offer = copilot.renameOffer, copilot.draft.isEmpty, message.id == copilot.messages.last?.id {
+                CopilotFilenamePreview(offer: offer)
+                Button {
+                    guard !settings, currentInput else { return }
+                    copilot.renameFile(offer.id)
+                    focusToken = UUID()
+                } label: {
+                    Label("Rename", systemImage: "pencil")
+                }
+                .disabled(!copilot.acceptsInput || !offer.isCurrent(in: app))
+                .buttonStyle(.borderedProminent)
+                .accessibilityValue(Text(verbatim: offer.name.detail))
+            }
+            ForEach(message.suggestions.indices, id: \.self) { index in
+                let offer = message.suggestions[index]
+                if message.suggestions.count > 1 || !message.text.contains(offer.label) {
+                    Text(verbatim: offer.label).fontWeight(.medium)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled).padding(.top, 3)
+                }
+                if copilot.canAdopt(message, at: index) {
+                    suggestionButtons(offer, message: message, index: index)
+                }
+            }
         }
         .padding(9)
         .background(message.isUser ? Color.accentColor.opacity(0.1) : Color.secondary.opacity(0.09),
@@ -412,10 +483,49 @@ private struct CopilotView: View {
         .frame(maxWidth: .infinity, alignment: message.isUser ? .trailing : .leading)
     }
 
+    @ViewBuilder private func suggestionButtons(_ offer: CopilotSuggestion, message: CopilotMessage, index: Int) -> some View {
+        let plan = offer.requiresPanels ? copilot.suggestedPreview : nil
+        if let plan {
+            previewDetail(plan)
+            if plan.action == .packZip { CopilotMatchesButton(items: plan.archiveItems, root: plan.archiveRoot) }
+        }
+        let title = offer.requiresPanels ? plan?.title : String(localized: "Start Search")
+        if let title, copilot.canRunSuggestion(message, at: index) {
+            Button {
+                app.panelCommand {
+                    guard !settings, currentInput, copilot.canRunSuggestion(message, at: index) else { return }
+                    copilot.adopt(message.id, at: index)
+                    focusToken = UUID()
+                }
+            } label: {
+                Label(title, systemImage: offer.requiresPanels ? "play.fill" : "magnifyingglass")
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityValue(Text(verbatim: offer.label))
+        }
+        Button("Review Suggestion") {
+            app.panelCommand {
+                guard !settings, currentInput, copilot.canAdopt(message, at: index) else { return }
+                copilot.editSuggestion(message.id, at: index)
+                focusToken = UUID()
+            }
+        }
+        .buttonStyle(.link)
+        .help("Review this suggestion without running it.")
+    }
+
     private var composer: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let submission = copilot.primarySubmission
+        return VStack(alignment: .leading, spacing: 6) {
             if let action = copilot.editingAction {
                 argumentHeading(action)
+            } else if let offer = copilot.renameOffer, !copilot.draft.isEmpty {
+                ViewThatFits(in: .vertical) {
+                    CopilotFilenamePreview(offer: offer)
+                    ScrollView { CopilotFilenamePreview(offer: offer) }
+                }
+                .frame(maxHeight: 100).fixedSize(horizontal: false, vertical: true)
+                .help(offer.name.detail)
             } else if let preview = copilot.preview {
                 let summary = VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: copilot.hint).fontWeight(.semibold)
@@ -423,22 +533,30 @@ private struct CopilotView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                ViewThatFits(in: .vertical) {
-                    summary
-                    ScrollView { summary }
+                VStack(alignment: .leading, spacing: 5) {
+                    if let mode = preview.searchMode {
+                        summary.lineLimit(3).truncationMode(.middle)
+                        searchPicker(preview, mode: mode)
+                    } else {
+                        ViewThatFits(in: .vertical) {
+                            summary
+                            ScrollView { summary }
+                        }
+                        .frame(maxHeight: 86).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .frame(maxHeight: 86)
                 .padding(6)
                 .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
                 .help(preview.detail)
-            } else if !copilot.hint.isEmpty {
-                Text(verbatim: copilot.hint)
+            } else if !copilot.composerHint.isEmpty {
+                Text(verbatim: copilot.composerHint)
                     .font(.callout)
                     .foregroundStyle(Color.themeInfoText)
-                    .lineLimit(4)
-                    .help(copilot.hint)
+                    .lineLimit(copilot.sendsDraftOnly || copilot.questionState == .switchingToAdvice ? nil : 4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(copilot.composerHint)
             }
-            input(copilot.editingAction)
+            input(copilot.editingAction, submission: submission)
             HStack {
                 if copilot.busy { ProgressView().controlSize(.small) }
                 if copilot.busy || copilot.fromModel || copilot.preview != nil
@@ -446,6 +564,10 @@ private struct CopilotView: View {
                     Button("Cancel") { cancel() }
                 }
                 Spacer(minLength: 0)
+                if let preview = copilot.preview, preview.action == .packZip {
+                    CopilotMatchesButton(items: preview.archiveItems, root: preview.archiveRoot)
+                        .id(preview.id)
+                }
                 if !copilot.fileChoices.isEmpty {
                     Menu("Select File…") {
                         ForEach(copilot.fileChoices) { choice in
@@ -460,16 +582,47 @@ private struct CopilotView: View {
                         }
                     }
                     .fixedSize()
+                } else if copilot.canLoadForAdvice {
+                    Button("Load ChatGPT Account") {
+                        app.panelCommand {
+                            guard !settings, currentInput, copilot.canLoadForAdvice else { return }
+                            copilot.loadChatGPTAccount()
+                        }
+                    }
+                } else if copilot.canRepeatQuestion {
+                    Button("Retry Question") {
+                        app.panelCommand {
+                            guard !settings, currentInput else { return }
+                            copilot.repeatQuestion()
+                        }
+                    }
                 } else if !copilot.busy {
-                    Button(action: submit) {
+                    Button {
+                        submit(submission)
+                    } label: {
                         HStack(spacing: 6) {
                             Text(verbatim: copilot.primaryTitle)
-                            Text(verbatim: copilot.editingAction == nil ? "⌘↩" : "↩").font(.caption)
+                            if copilot.preview?.action != .packZip {
+                                Text(verbatim: copilot.editingAction == nil ? "⌘↩" : "↩").font(.caption)
+                            }
                         }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(!copilot.canSubmit)
+                    .disabled(submission == nil)
                 }
+            }
+            if let advice = copilot.copyAdviceSubmission {
+                HStack(spacing: 8) {
+                    Button(copilot.sendTitle) { submit(advice) }.buttonStyle(.link)
+                    Text("Only your text will be sent.")
+                        .font(.caption).foregroundStyle(Color.themeInfoText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if copilot.canLoadForAdvice {
+                Text("Load the account to ask for a suggestion. Your text stays here until you send it.")
+                    .font(.caption)
+                    .foregroundStyle(Color.themeInfoText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if copilot.offersDocuments {
                 Label("Review files and excerpts locally before sharing anything.", systemImage: "doc.text.magnifyingglass")
@@ -478,15 +631,59 @@ private struct CopilotView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else if copilot.offersAnalysis {
                 CopilotAnalysisDisclosure(analysis: copilot.analysis)
-            } else if copilot.provider != .offline && !copilot.accountPending && !copilot.isLocalDraft && copilot.preview == nil
-                        && copilot.editingAction == nil && !copilot.offersPattern {
-                Label("Only your message, the active side, selection count and available actions go to the model.",
+            } else if copilot.canRepeatQuestion || (copilot.readyToAsk && copilot.canAsk) {
+                Label("Sends your question, up to 3 recent exchanges, active side, mark count and actions. Clear resets the chat.",
                       systemImage: "checkmark.shield")
                     .font(.caption)
                     .foregroundStyle(Color.themeInfoText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .popover(item: $copilot.folderPicker) { offer in
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Choose one folder to review. Your marks will stay as they are.")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                Divider()
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(offer.folders) { folder in
+                            Button { reviewCopy(offer, folder: folder) } label: {
+                                Label { Text(verbatim: folder.name) } icon: { Image(systemName: "folder") }
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.link)
+                        }
+                    }
+                }.frame(maxHeight: 230)
+            }
+            .padding(12)
+            .frame(width: 310)
+        }
+    }
+
+    private func reviewCopy(_ offer: CopilotDialogue.MissingMark, folder: FileItem) {
+        app.panelCommand {
+            guard !settings, currentInput else { return }
+            copilot.reviewCopy(offer, folder: folder)
+        }
+    }
+
+    private func searchPicker(_ preview: CopilotPreview, mode: CopilotSearchMode) -> some View {
+        Picker("Search for", selection: Binding(get: { mode }, set: { choice in
+            app.panelCommand {
+                guard !settings, currentInput else { return }
+                copilot.selectSearchMode(choice, for: preview)
+            }
+        })) {
+            Text("Part of name").tag(CopilotSearchMode.partialName)
+            Text("File contents").tag(CopilotSearchMode.content)
+            Text("Exact name").tag(CopilotSearchMode.exactName)
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .controlSize(.small)
     }
 
     /// Keep the last components of both paths visible in the narrow sidebar.
@@ -497,7 +694,7 @@ private struct CopilotView: View {
             ForEach(rows.indices, id: \.self) { index in
                 Text(verbatim: rows[index])
                     .font(index == 0 ? .callout : .caption)
-                    .lineLimit(1)
+                    .lineLimit(index == 0 && preview.action == .packZip ? 2 : 1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
             }
@@ -534,7 +731,7 @@ private struct CopilotView: View {
         }
     }
 
-    private func input(_ action: CopilotAction?) -> some View {
+    private func input(_ action: CopilotAction?, submission: CopilotSubmission?) -> some View {
         let binding = Binding(
             get: { action == nil ? copilot.draft : copilot.argument },
             set: { value in
@@ -543,7 +740,7 @@ private struct CopilotView: View {
             }
         )
         return CopilotInput(text: binding, focusToken: focusToken, busy: copilot.busy, argumentAction: action,
-                            submit: submit, leave: { if action == nil { app.focusCommander() } else { cancel() } },
+                            submit: { submit(submission) }, leave: { if action == nil { app.focusCommander() } else { cancel() } },
                             switchPanel: switchPanel)
             .frame(height: action == nil ? 84 : 36)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
@@ -579,11 +776,11 @@ private struct CopilotView: View {
             && editor.string.utf8.elementsEqual(expected.utf8)
     }
 
-    private func submit() {
+    private func submit(_ submission: CopilotSubmission?) {
         app.panelCommand {
             guard app.onboardingStepIndex == nil, !settings, !copilot.showWelcome,
-                  copilot.isOpen, !copilot.busy, copilot.canSubmit, currentInput else { return }
-            copilot.submit()
+                  copilot.isOpen, !copilot.busy, currentInput else { return }
+            copilot.submit(submission)
         }
     }
 }
@@ -640,7 +837,7 @@ struct CopilotFolders: View {
     }
 
     private func heading(for side: PanelSide) -> String {
-        if direct || preview?.action == .copy || preview?.action == .move {
+        if (direct && preview == nil) || preview?.action == .copy || preview?.action == .move {
             let fromLeft = preview?.fromLeft ?? (active == .left)
             if side == .left {
                 return fromLeft ? String(localized: "Source · left") : String(localized: "Target · left")
@@ -699,11 +896,14 @@ final class CopilotTextView: LiteralTextView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if Self.isPanelSwitch(keyCode: event.keyCode, modifiers: event.modifierFlags), ownsKeyboard {
-            if !event.isARepeat { switchPanel?() }
-            return
-        }
-        if !handleSubmit(event) { super.keyDown(with: event) }
+        if !handlePanelSwitch(event) && !handleSubmit(event) { super.keyDown(with: event) }
+    }
+
+    func handlePanelSwitch(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, Self.isPanelSwitch(keyCode: event.keyCode, modifiers: event.modifierFlags),
+              ownsKeyboard, let switchPanel else { return false }
+        if !event.isARepeat { switchPanel() }
+        return true
     }
 
     static func isPanelSwitch(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {

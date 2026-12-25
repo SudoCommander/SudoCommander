@@ -4,11 +4,11 @@ import Foundation
 /// Selection and listing captured on the main actor. Only the side and count may be
 /// used in a model request. The rows, tab IDs and URLs stay in the application.
 struct CopilotContext: Equatable {
-    fileprivate struct Panel: Equatable {
+    struct Panel: Equatable {
         let listing: PanelViewModel.ComparisonContext
         let navigation: UInt64
-        let selection: Set<FileItem.ID>
-        let cursor: FileItem.ID?
+        var selection: Set<FileItem.ID>
+        var cursor: FileItem.ID?
         let items: [FileItem]
         let ready: Bool
         let recursive: Bool
@@ -42,8 +42,8 @@ struct CopilotContext: Equatable {
         var marked: [FileItem] { items.filter { !$0.isParentEntry && selection.contains($0.id) } }
     }
 
-    fileprivate let left: Panel
-    fileprivate let right: Panel
+    let left: Panel
+    let right: Panel
     let fromLeft: Bool
     let selectionOnly: Bool
 
@@ -57,10 +57,25 @@ struct CopilotContext: Equatable {
         fromLeft == current.fromLeft && active == current.active
     }
 
-    fileprivate var active: Panel { fromLeft ? left : right }
-    fileprivate var opposite: Panel { fromLeft ? right : left }
+    /// A pending question may follow marks, never a new listing or destination.
+    func changedOnlyMarks(in current: Self) -> Bool {
+        guard fromLeft == current.fromLeft, opposite == current.opposite else { return false }
+        var updated = active
+        updated.selection = current.active.selection
+        updated.cursor = current.active.cursor
+        return updated != active && updated == current.active
+    }
+
+    var active: Panel { fromLeft ? left : right }
+    var opposite: Panel { fromLeft ? right : left }
     var selectionCount: Int { active.marked.count }
     var isAvailable: Bool { left.ready && right.ready && !left.recursive && !right.recursive }
+
+    func enclosesDestination(_ item: FileItem) -> Bool {
+        let target = systemPath(opposite.folder.path)
+        let source = systemPath(item.url.path)
+        return target == source || target.hasPrefix(source + "/")
+    }
 
     /// The next search may replace a completed result list in the active panel.
     /// No other action may consume that listing, even after the scan stops.
@@ -69,10 +84,22 @@ struct CopilotContext: Equatable {
         return isAvailable || (action?.isFilenameSearch == true && active.ready && opposite.ready && !opposite.recursive)
     }
 
-    var canQuickCopy: Bool {
-        guard isAvailable, left.folder != right.folder, !active.selection.isEmpty else { return false }
+    /// Do not use the first row as the cursor when no row is highlighted.
+    /// A stale or incomplete mark set must not silently fall back to another file.
+    var cursorFileForCopy: FileItem? {
+        guard active.selection.isEmpty, let cursor = active.cursor else { return nil }
+        return active.items.first { $0.id == cursor && $0.kind == .regularFile && !$0.isParentEntry && !$0.isRecursiveSearchResult }
+    }
+
+    var canQuickCopy: Bool { quickCopyFailure == nil }
+
+    var quickCopyFailure: CopilotFailure? {
+        guard isAvailable else { return .local }
+        guard left.folder != right.folder else { return .identical }
+        if active.selection.isEmpty { return cursorFileForCopy == nil ? .copySource : nil }
         let marked = active.marked
-        return marked.count == active.selection.count && marked.allSatisfy { $0.kind == .regularFile || $0.kind == .directory }
+        guard marked.count == active.selection.count else { return .stale }
+        return marked.allSatisfy { $0.kind == .regularFile || $0.kind == .directory } ? nil : .unsafe
     }
 }
 
@@ -88,17 +115,23 @@ struct CopilotFileChoice: Identifiable {
     let name: String
 }
 
-private struct CopilotNameChoices: Error {
+struct CopilotNameChoices: Error {
     let names: [String]
 }
 
 /// Only local resolution can create an executable preview. There is deliberately
 /// no initializer from model JSON, and no path or command text to interpret later.
 struct CopilotPreview {
+    let id = UUID()
     let context: CopilotContext
     let direct: Bool
     var action: CopilotAction { plan.action }
     var argument: String { plan.argument }
+    var searchMode: CopilotSearchMode? { plan.search?.suggestion }
+    var searchQuery: String? { plan.search?.query }
+    var archiveItems: [FileItem] { action == .packZip ? plan.items : [] }
+    var archiveTarget: URL? { action == .packZip ? plan.output : nil }
+    var archiveRoot: URL { context.active.folder }
     var detail: String { plan.detail }
     var fromLeft: Bool { plan.fromLeft }
     var title: String {
@@ -118,6 +151,15 @@ struct CopilotPreview {
     fileprivate let snapshot: CopilotSnapshot
 
     var sourceDirectoryID: DirectoryWatcher.Identity { snapshot.sourceID }
+
+    var literalRename: CopilotFilename.Offer? {
+        guard action == .renameFile, let file = plan.items.first, let target = plan.singleName else { return nil }
+        let source = fromLeft ? context.left : context.right
+        let peer = fromLeft ? context.right : context.left
+        let name = CopilotFilename(source: file, tab: source.listing.tab, target: target)
+        let request = CopilotRenameRequest(preview: self, items: [file], folder: source.folder, otherFolder: peer.folder)
+        return CopilotFilename.Offer(name: name, request: request)
+    }
 
     func itemIdentity(_ url: URL) -> DirectoryWatcher.Identity? { snapshot.itemIdentity(url) }
     func matchesSource(_ url: URL, info: stat) -> Bool { snapshot.matchesSource(url, info: info) }
@@ -156,9 +198,16 @@ enum CopilotActions {
         guard let request else { return .unknown }
         guard request != .invalidSearch else { return .blocked(CopilotFailure.invalidSearch.localizedDescription) }
         guard request != .invalidSelection else { return .blocked(CopilotFailure.invalidArgument.localizedDescription) }
+        if fromModel && !request.acceptsModelProposal { return .blocked(CopilotFailure.unsafe.localizedDescription) }
         let initial = context(app, for: fromModel ? nil : request.localSelection)
         let action: CopilotAction?
-        if case .action(let requested, _) = request { action = requested } else { action = request.localSelection }
+        switch request {
+        case .searchSuggestion(let requested, _, _):
+            guard requested.isFilenameSearch else { return .blocked(CopilotFailure.unsafe.localizedDescription) }
+            action = requested
+        case .action(let requested, _): action = requested
+        default: action = request.localSelection
+        }
         guard initial.allows(action) else {
             return .blocked((initial.selectionOnly ? CopilotFailure.localSelection : .local).localizedDescription)
         }
@@ -166,15 +215,22 @@ enum CopilotActions {
             try check(initial, in: app, for: action)
             let plan: CopilotPlan
             if case .selectName = request {
-                guard !fromModel else { return .blocked(CopilotFailure.unsafe.localizedDescription) }
                 plan = try await CopilotPlan.resolveName(request, in: initial)
             } else {
                 plan = try CopilotPlan.resolve(request, in: initial, direct: direct)
             }
-            let immediate = direct && plan.action.supportsDirect
-            let snapshot = try await CopilotSnapshot.capture(context: initial, plan: plan, output: immediate ? plan.output : nil)
+            // The named copy preview is itself the explicit approval. Moves
+            // keep their additional confirmation outside Direct mode.
+            let immediate = (direct && plan.action.supportsDirect) || (plan.action == .copy && plan.singleName != nil)
+            let output = (immediate || plan.fileIntent) ? plan.output : nil
+            let snapshot = try await CopilotSnapshot.capture(context: initial, plan: plan, output: output)
             try check(initial, in: app, for: plan.action)
-            return .ready(CopilotPreview(context: initial, direct: immediate, plan: plan, snapshot: snapshot))
+            let preview = CopilotPreview(context: initial, direct: immediate, plan: plan, snapshot: snapshot)
+            if let offer = preview.literalRename {
+                try await offer.request.validateSingle(offer.name.target)
+                try check(initial, in: app, for: plan.action)
+            }
+            return .ready(preview)
         } catch let choices as CopilotNameChoices {
             guard !Task.isCancelled, initial.matches(context(app)) else { return .blocked(CopilotFailure.stale.localizedDescription) }
             return .chooseName(choices.names)
@@ -185,17 +241,56 @@ enum CopilotActions {
         }
     }
 
-    private static func check(_ expected: CopilotContext, in app: AppViewModel, for action: CopilotAction? = nil) throws {
+    /// Reuse the batch rename's file and volume checks. No change to the
+    /// panel's marks is needed to approve a single cursor row.
+    static func singleRename(_ item: FileItem, in app: AppViewModel) async throws -> CopilotRenameRequest {
+        let initial = context(app)
+        try check(initial, in: app, for: .multiRename)
+        guard CopilotFilename.selected(in: app.activePanel) == item else { throw CopilotFailure.stale }
+        let plan = CopilotPlan(action: .multiRename, fromLeft: initial.fromLeft, items: [item], detail: item.name)
+        let snapshot = try await CopilotSnapshot.capture(context: initial, plan: plan)
+        try check(initial, in: app, for: .multiRename)
+        let preview = CopilotPreview(context: initial, direct: false, plan: plan, snapshot: snapshot)
+        return CopilotRenameRequest(preview: preview, items: [item], folder: initial.active.folder,
+                                    otherFolder: initial.opposite.folder)
+    }
+
+    /// Only a completed search from this conversation may supply recursive hits.
+    static func prepareResults(_ search: CopilotSearchMemory, in app: AppViewModel, preferMarks: Bool = false) async -> CopilotResolution {
+        let initial = context(app)
+        do {
+            let items = try search.files(in: app, preferMarks: preferMarks)
+            guard !items.isEmpty else { throw CopilotFailure.empty }
+            try check(initial, in: app, for: .packZip, searchResults: true)
+            let folder = initial.active.folder
+            let output = try await search.availableTarget(for: items)
+            let summary = preferMarks && initial.selectionCount > 0
+                ? String(localized: "Marked results: \(items.count)")
+                : search.summary ?? String(localized: "Matching files: \(items.count)")
+            let plan = CopilotPlan(action: .packZip, fromLeft: initial.fromLeft, items: items,
+                                   detail: "\(summary)\n\(folder.path)\n→ \(output.path)", argument: search.term,
+                                   output: output, searchResults: true)
+            let snapshot = try await CopilotSnapshot.capture(context: initial, plan: plan, output: output)
+            try check(initial, in: app, for: .packZip, searchResults: true)
+            return .ready(CopilotPreview(context: initial, direct: true, plan: plan, snapshot: snapshot))
+        } catch { return .blocked(error.localizedDescription) }
+    }
+
+    private static func check(_ expected: CopilotContext, in app: AppViewModel, for action: CopilotAction? = nil,
+                              searchResults: Bool = false) throws {
         try Task.checkCancellation()
         guard !app.commandsBlockedBySheet, app.onboardingStepIndex == nil,
               !app.isFileOperationActive, !app.isDeepCompareActive else { throw CopilotFailure.busy }
-        guard expected.allows(action), expected.matches(context(app)) else { throw CopilotFailure.stale }
+        let results = searchResults && action == .packZip && expected.active.ready && expected.opposite.ready
+            && !expected.opposite.recursive && app.activePanel.isSearching
+        guard results || expected.allows(action), expected.matches(context(app)) else { throw CopilotFailure.stale }
     }
 
     /// Panel state may change during I/O or a confirmation sheet. Re-check the exact
     /// rows and both directories before handing any work to the regular commands.
-    static func execute(_ preview: CopilotPreview, in app: AppViewModel) async throws -> String {
-        try check(preview.context, in: app, for: preview.action)
+    static func execute(_ preview: CopilotPreview, in app: AppViewModel,
+                        finished: ((String, URL?) -> Void)? = nil) async throws -> String {
+        try check(preview.context, in: app, for: preview.action, searchResults: preview.plan.searchResults)
         let transfer = preview.action == .copy || preview.action == .move
         if transfer && !preview.direct {
             let moving = preview.action == .move
@@ -210,11 +305,11 @@ enum CopilotActions {
             guard let entered = try await promptedTarget(preview, in: app) else { return String(localized: "Cancelled") }
             output = entered
         }
-        try check(preview.context, in: app, for: preview.action)
+        try check(preview.context, in: app, for: preview.action, searchResults: preview.plan.searchResults)
         _ = try await CopilotSnapshot.capture(context: preview.context, plan: preview.plan, matching: preview.snapshot, output: output)
-        try check(preview.context, in: app, for: preview.action)
+        try check(preview.context, in: app, for: preview.action, searchResults: preview.plan.searchResults)
         var result: String?
-        app.panelCommand { result = perform(preview, output: output, in: app) }
+        app.panelCommand { result = perform(preview, output: output, in: app, finished: finished) }
         guard let result else { throw CopilotFailure.busy }
         return result
     }
@@ -244,19 +339,15 @@ enum CopilotActions {
         return try await Task.detached { try AppViewModel.freeLocalURL(dir: destination, name: final) }.value
     }
 
-    private static func perform(_ preview: CopilotPreview, output: URL?, in app: AppViewModel) -> String {
+    private static func perform(_ preview: CopilotPreview, output: URL?, in app: AppViewModel,
+                                finished: ((String, URL?) -> Void)?) -> String {
         let panel = app.activePanel
+        if preview.plan.fileIntent && ![.copy, .move].contains(preview.action) {
+            return performFile(preview, in: app, finished: finished)
+        }
         switch preview.action {
         case .copy, .move:
-            let source = preview.fromLeft ? app.left : app.right
-            let target = preview.fromLeft ? app.right : app.left
-            let destination = AppViewModel.CopyMoveTarget(directory: target.currentURL, singleName: nil, createdFolderNote: nil)
-            app.runLocalCopyMove(isMove: preview.action == .move, items: preview.plan.items, target: destination,
-                                 source: source, dest: target, clearMarks: false,
-                                 approval: { [snapshot = preview.snapshot] url, info in snapshot.matchesSource(url, info: info) })
-            guard app.isFileOperationActive else { return app.statusMessage }
-            preview.plan.applyRequestedMarks(to: source)
-            return preview.action == .move ? String(localized: "Move started.") : String(localized: "Copy started.")
+            return transfer(preview, in: app, finished: finished)
         case .compare:
             app.perform(.compareDirectories)
             return app.statusMessage
@@ -275,7 +366,9 @@ enum CopilotActions {
             guard let destinationID = preview.snapshot.destinationID else { return CopilotFailure.stale.localizedDescription }
             app.copilotCreateZIP(sources: preview.plan.items.map(\.url), sourceDirectory: panel.currentURL, target: output,
                                  sourceID: sourceID, destinationID: destinationID,
-                                 customName: !preview.direct, checkSources: { try preview.snapshot.validateZIP(preview.context) })
+                                 customName: !preview.direct, searchArchive: preview.snapshot.searchArchive,
+                                 finished: finished,
+                                 checkSources: { try preview.snapshot.validateZIP(preview.context) })
             guard app.isFileOperationActive else { return app.statusMessage }
             preview.plan.applyRequestedMarks(to: panel)
             return String(localized: "Creating ZIP archive…")
@@ -294,6 +387,45 @@ enum CopilotActions {
         return app.statusMessage
     }
 
+    private static func transfer(_ preview: CopilotPreview, in app: AppViewModel, finished: ((String, URL?) -> Void)?) -> String {
+        let source = preview.fromLeft ? app.left : app.right
+        let target = preview.fromLeft ? app.right : app.left
+        let destination = AppViewModel.CopyMoveTarget(directory: target.currentURL, singleName: preview.plan.singleName,
+                                                      createdFolderNote: nil)
+        app.runLocalCopyMove(isMove: preview.action == .move, items: preview.plan.items, target: destination,
+                             source: source, dest: target, clearMarks: false,
+                             approval: { [snapshot = preview.snapshot] url, info in snapshot.matchesSource(url, info: info) },
+                             finished: finished)
+        guard app.isFileOperationActive else { return app.statusMessage }
+        preview.plan.applyRequestedMarks(to: source)
+        return preview.action == .move ? String(localized: "Move started.") : String(localized: "Copy started.")
+    }
+
+    private static func performFile(_ preview: CopilotPreview, in app: AppViewModel, finished: ((String, URL?) -> Void)?) -> String {
+        if preview.action == .switchPanel {
+            app.activate(preview.fromLeft ? .right : .left)
+            app.focusCommander()
+            return preview.detail
+        }
+        guard let item = preview.plan.items.first else { return CopilotFailure.stale.localizedDescription }
+        do {
+            switch preview.action {
+            case .viewFile: try app.quickLook(approvedFile: item)
+            case .editFile: try app.edit(approvedFile: item)
+            case .renameFile:
+                if let offer = preview.literalRename {
+                    offer.run(in: app) { finished?($0, $1) }
+                    return String(localized: "Renaming…")
+                }
+                guard CopilotFilename.selected(in: app.activePanel) == item else { throw CopilotFailure.stale }
+                app.perform(.rename)
+                return String(localized: "Rename")
+            default: throw CopilotFailure.unsafe
+            }
+            return app.statusMessage
+        } catch { return error.localizedDescription }
+    }
+
     private static func performPanelAction(_ preview: CopilotPreview, in app: AppViewModel) -> String {
         let panel = app.activePanel
         if let key = preview.action.panelSortKey {
@@ -302,15 +434,14 @@ enum CopilotActions {
         }
         switch preview.action {
         case .search, .quickFilter:
-            // A change to recursive mode with the old query would immediately
-            // scan the tree. Open an empty name field before switching modes.
+            // Clear the old query before switching modes to avoid scanning
+            // the tree or reading contents for the previous request.
             panel.clearSearch()
-            panel.searchInContent = false
+            panel.searchInContent = preview.searchMode == .content
             panel.setSearchIncludesSubfolders(preview.action == .search)
             if let search = preview.plan.search { panel.searchQuery = search.query }
             app.performSearchCommand()
-            return preview.plan.search == nil ? String(localized: "Search field requested.")
-                : String(localized: "Search started for “\(preview.argument)”.")
+            return searchStatus(preview)
         case .refresh:
             panel.reload()
             return String(localized: "Reloading the active panel.")
@@ -340,9 +471,19 @@ enum CopilotActions {
         }
         return String(localized: "Opening \(panel.currentURL.path)")
     }
+
+    private static func searchStatus(_ preview: CopilotPreview) -> String {
+        guard preview.plan.search != nil else { return String(localized: "Search field requested.") }
+        switch preview.searchMode {
+        case .partialName: return String(localized: "Searching file names for “\(preview.argument)”.")
+        case .content: return String(localized: "Searching file contents for “\(preview.argument)”.")
+        case .exactName: return String(localized: "Searching for the exact file name “\(preview.argument)”.")
+        case nil: return String(localized: "Search started for “\(preview.argument)”.")
+        }
+    }
 }
 
-private extension CopilotAction {
+extension CopilotAction {
     var panelSortKey: PanelSortKey? {
         switch self {
         case .sortName: return .name
@@ -354,297 +495,11 @@ private extension CopilotAction {
     }
 }
 
-private enum CopilotFailure: LocalizedError {
-    case local, localSelection, stale, busy, unsafe, ambiguous, missing, empty, identical, filtered, direction
-    case invalidName, invalidArgument, invalidSearch, invalidZIP, noHistory, invalidNavigation, unavailableFolder, chooseFolder
-
-    var errorDescription: String? {
-        switch self {
-        case .local: return String(localized: "Open two local folders and finish any recursive search first.")
-        case .localSelection:
-            return String(localized: "To select items, open a local folder in the active panel and clear any subfolder search.")
-        case .stale: return String(localized: "The files or panels changed. Request a new preview.")
-        case .busy: return String(localized: "Finish the current operation or dialog first.")
-        case .unsafe: return String(localized: "Choose regular files or folders in the current list. Links and packages are excluded.")
-        case .ambiguous: return String(localized: "Show one matching subfolder and open its destination in the other panel.")
-        case .missing: return String(localized: "Mark the files or folders first.")
-        case .empty: return String(localized: "No matching files in the current list.")
-        case .identical: return String(localized: "Source and destination folders are identical")
-        case .filtered: return String(localized: "Clear both filters before comparing or synchronizing folders.")
-        case .direction: return String(localized: "The active panel is the destination. Activate the source panel first.")
-        case .invalidSearch:
-            return String(localized: "Enter a file name or extension, for example “Find README.md” or “Find *.docx”.")
-        case .invalidZIP:
-            return String(localized: "Use one file pattern, for example “Zip all PNG files”. Open the destination in the other panel.")
-        case .invalidNavigation: return String(localized: "Enter a local folder name or path, for example “Go to ~/Downloads”.")
-        case .unavailableFolder:
-            return String(localized: "Cannot open this folder. Check the local path and access rights. Links and packages are excluded.")
-        case .chooseFolder: return String(localized: "Select one folder or type its name or path.")
-        case .invalidName: return String(localized: "Enter a single valid name without a path.")
-        case .invalidArgument: return String(localized: "Only a folder name or a filename pattern is allowed for the matching action.")
-        case .noHistory: return String(localized: "There is no folder in that direction.")
-        }
-    }
-}
-
 /// Expand only the macOS aliases whose real parents we know. Resolving all
 /// symlinks would bypass the no-follow check on a path supplied by the user.
-private func systemPath(_ path: String) -> String {
+func systemPath(_ path: String) -> String {
     if ["/tmp", "/var", "/etc"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) { return "/private" + path }
     return path
-}
-
-private struct CopilotPlan {
-    let action: CopilotAction
-    let fromLeft: Bool
-    let items: [FileItem]
-    var detail: String
-    var argument: String = ""
-    var output: URL?
-    var navigationTarget: URL?
-    var search: CopilotFilenameSearch?
-    var markMatches = false
-    var namedFile = false
-
-    /// Marks are an optional result of a started operation, never its input.
-    @MainActor func applyRequestedMarks(to panel: PanelViewModel) {
-        guard markMatches else { return }
-        panel.setSelection(panel.selection.union(items.map(\.id)))
-    }
-
-    static func resolve(_ request: CopilotRequest, in context: CopilotContext, direct: Bool) throws -> Self {
-        var plan: Self
-        switch request {
-        case .invalid, .invalidSelection, .selectName: throw CopilotFailure.unsafe
-        case .invalidSearch: throw CopilotFailure.invalidSearch
-        case .invalidZIP: throw CopilotFailure.invalidZIP
-        case .invalidNavigation: throw CopilotFailure.invalidNavigation
-        case .navigate(let path):
-            plan = try navigate(path, in: context)
-        case .copyFolder(let name, let target):
-            plan = try folder(name, to: target, in: context)
-        case .copyMask(let mask, let destination, let markMatches):
-            if let destination, (destination == .left) == context.fromLeft { throw CopilotFailure.direction }
-            plan = try matching(mask, action: .copy, mark: markMatches, in: context)
-        case .packMask(let mask, let markMatches):
-            plan = try matching(mask, action: .packZip, mark: markMatches, in: context)
-        case .selectionTransfer(let action, let destination):
-            guard action == .copy || action == .move else { throw CopilotFailure.unsafe }
-            guard (destination == .left) != context.fromLeft else { throw CopilotFailure.direction }
-            plan = try standard(action, in: context)
-        case .action(let action, let argument):
-            plan = try single(action, argument: argument, context: context, direct: direct)
-        }
-        let source = plan.fromLeft ? context.left.folder : context.right.folder
-        let destination = plan.fromLeft ? context.right.folder : context.left.folder
-        if plan.action == .packZip && direct {
-            plan.output = try CopilotDirect.zipTarget(sources: plan.items.map(\.url), sourceDirectory: source, destination: destination)
-        }
-        if [.copy, .move, .packZip, .sync].contains(plan.action) {
-            plan.detail += "\n\(source.path)\n→ \((plan.output ?? destination).path)"
-        }
-        return plan
-    }
-
-    private static func single(_ action: CopilotAction, argument: String, context: CopilotContext, direct: Bool) throws -> Self {
-        switch action {
-        case .markMask:
-            return try matching(argument, action: .markMask, in: context)
-        case .newFolder:
-            guard (!direct && argument.isEmpty) || CopilotParser.validFolderName(argument) else { throw CopilotFailure.invalidName }
-            let folder = context.active.folder
-            let url = argument.isEmpty ? nil : folder.appendingPathComponent(argument, isDirectory: true)
-            return Self(action: action, fromLeft: context.fromLeft, items: [], detail: (url ?? folder).path,
-                        argument: argument, output: url)
-        case .search, .quickFilter:
-            guard !argument.isEmpty else { return try standard(action, in: context) }
-            guard let search = CopilotFilenameSearch(argument) else { throw CopilotFailure.invalidSearch }
-            let folder = context.active.folder.lastPathComponent
-            let detail = action == .search
-                ? String(localized: "Find “\(argument)” in “\(folder)” and its subfolders.")
-                : String(localized: "Find “\(argument)” in “\(folder)” only.")
-            return Self(action: action, fromLeft: context.fromLeft, items: [], detail: detail, argument: argument, search: search)
-        default:
-            guard argument.isEmpty else { throw CopilotFailure.invalidArgument }
-            return try standard(action, in: context)
-        }
-    }
-
-    /// Only typed requests supply a path. A bare menu command requires one actual
-    /// directory row, never the first row as a fallback for a missing cursor.
-    private static func navigate(_ path: String?, in context: CopilotContext) throws -> Self {
-        let panel = context.active
-        let target: URL
-        var rows: [FileItem] = []
-        if let path {
-            target = try destination(path, relativeTo: panel.folder)
-            let key = target.path
-            if target.deletingLastPathComponent().path == panel.folder.path,
-               let row = panel.items.first(where: { !$0.isParentEntry && $0.id == key }) {
-                guard row.kind == .directory else { throw CopilotFailure.unavailableFolder }
-                rows = [row]
-            }
-        } else {
-            guard panel.selection.count <= 1, let id = panel.selection.first ?? panel.cursor,
-                  let row = panel.items.first(where: { $0.id == id }),
-                  row.kind == .directory else { throw CopilotFailure.chooseFolder }
-            target = row.url
-            rows = [row]
-        }
-        return Self(action: .openFolder, fromLeft: context.fromLeft, items: rows, detail: target.path, navigationTarget: target)
-    }
-
-    /// Keep relative paths anchored at the active tab. Do not involve the process
-    /// working directory, shell, URL handlers or the remote connection parser.
-    private static func destination(_ path: String, relativeTo folder: URL) throws -> URL {
-        var url = path.hasPrefix("/") ? URL(fileURLWithPath: "/", isDirectory: true) : folder
-        var parts = path.split(separator: "/")[...]
-        if !path.hasPrefix("/"), parts.first == "~" {
-            url = FileManager.default.homeDirectoryForCurrentUser
-            parts.removeFirst()
-        }
-        // Only leading parents are unambiguous. Never collapse a potentially
-        // missing or linked component in a path such as "Alias/../Notes".
-        var descending = false
-        for part in parts where part != "." {
-            if part == ".." {
-                guard !descending else { throw CopilotFailure.invalidNavigation }
-                guard url.path != "/" else { throw CopilotFailure.noHistory }
-                url.deleteLastPathComponent()
-            } else {
-                descending = true
-                url.appendPathComponent(String(part), isDirectory: true)
-            }
-        }
-        if path.hasPrefix("/") || ["/tmp", "/var", "/etc"].contains(url.path) {
-            return URL(fileURLWithPath: systemPath(url.path), isDirectory: true)
-        }
-        return url
-    }
-
-    private static func folder(_ name: String, to target: String, in context: CopilotContext) throws -> Self {
-        let leftMatches = context.left.folder.lastPathComponent.caseInsensitiveCompare(target) == .orderedSame
-        let rightMatches = context.right.folder.lastPathComponent.caseInsensitiveCompare(target) == .orderedSame
-        guard leftMatches != rightMatches else { throw CopilotFailure.ambiguous }
-        let source = rightMatches ? context.left : context.right
-        let destination = rightMatches ? context.right : context.left
-        let matches = source.items.filter { $0.kind == .directory && $0.name.caseInsensitiveCompare(name) == .orderedSame }
-        guard matches.count == 1, let item = matches.first else { throw CopilotFailure.ambiguous }
-        let detail = String(localized: "Folder “\(item.name)” with contents → \(destination.folder.lastPathComponent)")
-        return Self(action: .copy, fromLeft: rightMatches, items: [item], detail: detail)
-    }
-
-    /// Keep a potentially large visible listing off the main actor. Only a
-    /// single result may become executable, even when direct mode is on.
-    static func resolveName(_ request: CopilotRequest, in context: CopilotContext) async throws -> Self {
-        guard case .selectName(let name, let fallbackMask, let exact) = request else { throw CopilotFailure.invalidArgument }
-        // An article can be part of a real name, e.g. "The Report.pdf".
-        // Try the complete input first, before interpreting sentence fragments.
-        var matches = try namedFiles(name, exact: exact, in: context)
-        if !exact && matches.isEmpty {
-            let shorter = name.replacingOccurrences(of: #"^(?:(?:den|die|das|the)\s+)?(?:(?:datei|file)\s+)?"#,
-                                                     with: "", options: [.regularExpression, .caseInsensitive])
-            if !shorter.isEmpty && shorter != name { matches = try namedFiles(shorter, exact: false, in: context) }
-        }
-        guard let item = matches.first else {
-            if let fallbackMask { return try matching(fallbackMask, action: .markMask, in: context) }
-            throw CopilotFailure.empty
-        }
-        guard matches.count == 1 else { throw CopilotNameChoices(names: matches.map(\.name)) }
-        return Self(action: .markMask, fromLeft: context.fromLeft, items: [item],
-                    detail: String(localized: "Select “\(item.name)”"), namedFile: true)
-    }
-
-    private static func namedFiles(_ name: String, exact: Bool, in context: CopilotContext) throws -> [FileItem] {
-        let query = CopilotFileName(name)
-        var matches: [FileItem] = []
-        for item in context.active.items where item.kind == .regularFile {
-            try Task.checkCancellation()
-            if item.name.utf8.elementsEqual(name.utf8) && (exact || name.contains(".")) { return [item] }
-            if !exact && query.matches(item.name) { matches.append(item) }
-        }
-        return matches
-    }
-
-    private static func matching(_ mask: String, action: CopilotAction, mark: Bool = false, in context: CopilotContext) throws -> Self {
-        guard CopilotParser.validMask(mask) else { throw CopilotFailure.invalidArgument }
-        let items = context.active.items.filter { $0.kind == .regularFile && PatternSelection.matches($0, patterns: [mask]) }
-        guard !items.isEmpty else { throw CopilotFailure.empty }
-        let detail: String
-        if mark && action == .packZip {
-            detail = String(localized: "Mark and zip visible files matching “\(mask)” · \(items.count)")
-        } else if mark && action == .copy {
-            detail = String(localized: "Mark and copy visible files matching “\(mask)” · \(items.count)")
-        } else {
-            detail = String(localized: "Visible files matching “\(mask)” · \(items.count)")
-        }
-        return Self(action: action, fromLeft: context.fromLeft, items: items, detail: detail,
-                    argument: action == .copy ? "" : mask, markMatches: mark)
-    }
-
-    private static func standard(_ action: CopilotAction, in context: CopilotContext) throws -> Self {
-        let panel = context.active
-        var items: [FileItem] = []
-        let detail: String
-        switch action {
-        case .copy, .move, .packZip, .multiRename:
-            items = panel.marked
-            guard !items.isEmpty, items.count == panel.selection.count else { throw CopilotFailure.missing }
-            guard items.allSatisfy({ $0.kind == .regularFile || $0.kind == .directory }) else { throw CopilotFailure.unsafe }
-            detail = items.count == 1 ? items[0].name : String(localized: "\(items.count) items selected")
-        case .markMask, .newFolder: throw CopilotFailure.unsafe
-        case .compare, .sync:
-            guard !context.left.filtered, !context.right.filtered else { throw CopilotFailure.filtered }
-            detail = action == .compare
-                ? String(localized: "Compare names, types and sizes. Differences replace the current selection.")
-                : String(localized: "Review differences and direction in the synchronization dialog.")
-        case .selectAll, .invert:
-            items = panel.items.filter { $0.kind == .regularFile || (action == .selectAll && $0.kind == .directory) }
-            guard !items.isEmpty else { throw CopilotFailure.empty }
-            detail = action == .selectAll ? String(localized: "Visible files and folders · \(items.count)")
-                : String(localized: "Visible files · \(items.count)")
-        case .unmark:
-            detail = String(localized: "\(context.selectionCount) items selected")
-        default:
-            return try panelAction(action, in: context)
-        }
-        return Self(action: action, fromLeft: context.fromLeft, items: items, detail: detail)
-    }
-
-    private static func panelAction(_ action: CopilotAction, in context: CopilotContext) throws -> Self {
-        let panel = context.active
-        var plan = Self(action: action, fromLeft: context.fromLeft, items: [], detail: panel.folder.path)
-        if let key = action.panelSortKey {
-            let ascending = panel.sortKey != key || !panel.ascending
-            let direction = ascending ? String(localized: "Ascending") : String(localized: "Descending")
-            plan.detail = "\(action.title) · \(direction)"
-            return plan
-        }
-        switch action {
-        case .showFolderRight, .showFolderLeft:
-            let left = action == .showFolderRight
-            return Self(action: action, fromLeft: left, items: [], detail: (left ? context.left : context.right).folder.path)
-        case .openFolder:
-            return try navigate(nil, in: context)
-        case .swapTabs:
-            plan.detail = "\(context.left.folder.path)\n↔ \(context.right.folder.path)"
-        case .up, .back, .forward:
-            let target = action == .up ? panel.parent : (action == .back ? panel.back : panel.forward)
-            guard let target else { throw CopilotFailure.noHistory }
-            guard target.isFileURL else { throw CopilotFailure.local }
-            plan.navigationTarget = target
-            plan.detail = target.path
-        case .search:
-            plan.detail = String(localized: "Start an empty filename search including subfolders.")
-        case .quickFilter:
-            plan.detail = String(localized: "Start an empty filename filter in this folder only.")
-        case .showHidden, .hideHidden:
-            plan.detail = String(localized: "Applies to both panels.")
-        case .newTab, .refresh: break
-        default: throw CopilotFailure.unsafe
-        }
-        return plan
-    }
 }
 
 /// FileItem.id is a path. A replacement at that path must not inherit a preview.
@@ -679,6 +534,7 @@ private struct CopilotSnapshot: Equatable {
     private let source: Stamp
     private let destination: Stamp?
     private var entries: [URL: Stamp] = [:]
+    private(set) var searchArchive: CopilotSearchArchive?
 
     var sourceID: DirectoryWatcher.Identity { source.identity }
     var destinationID: DirectoryWatcher.Identity? { destination?.identity }
@@ -795,7 +651,12 @@ private struct CopilotSnapshot: Equatable {
             }
             entries[url] = try Self.localDirectory(url)
         }
-        try inspectItems(context, plan: plan, transfer: transfer)
+        if plan.searchResults {
+            guard plan.action == .packZip, fromLeft == context.fromLeft else { throw CopilotFailure.unsafe }
+            searchArchive = try CopilotSearchArchive(items: plan.items, source: context.active.folder, sourceID: source.identity)
+        } else {
+            try inspectItems(context, plan: plan, transfer: transfer)
+        }
     }
 
     private mutating func inspectItems(_ context: CopilotContext, plan: CopilotPlan, transfer: Bool) throws {
@@ -822,7 +683,8 @@ private struct CopilotSnapshot: Equatable {
             }
             entries[item.url] = stamp
             if plan.namedFile && item.listedInode != stamp.identity.inode { throw CopilotFailure.stale }
-            guard transfer || plan.action == .packZip || plan.action == .multiRename else { continue }
+            if let previous = plan.previous, try CopilotFileStamp(item.url) != previous.stamp { throw CopilotFailure.stale }
+            guard transfer || plan.fileIntent || plan.action == .packZip || plan.action == .multiRename else { continue }
             guard let targetDevice = destination?.identity.device else { throw CopilotFailure.unsafe }
             // A watcher refresh can still be queued when Copy Now is clicked.
             guard item.listedInode == stamp.identity.inode else { throw CopilotFailure.stale }
@@ -835,8 +697,9 @@ private struct CopilotSnapshot: Equatable {
             if stamp.directory, FileOperationService().isDirectory(target, withinOrEqualTo: item.url) {
                 throw CopilotFailure.unsafe
             }
-            guard plan.action != .multiRename else { continue }
-            try inspectTree(item.url, target: transfer ? target.appendingPathComponent(item.name, isDirectory: false) : nil,
+            guard plan.action != .multiRename, !plan.fileIntent || transfer else { continue }
+            let child = transfer ? target.appendingPathComponent(plan.singleName ?? item.name, isDirectory: false) : nil
+            try inspectTree(item.url, target: child,
                             sourceDevice: sourceIdentity.device, targetDevice: targetDevice)
         }
     }

@@ -107,6 +107,95 @@ final class CopilotClientTests: XCTestCase {
         }
     }
 
+    func test_SearchSuggestions_KeepTheLiteralAndScopeInBothLanguages() {
+        for phrase in ["suche nach summary", "find summary", "suche unscharf nach allen Files die summary enthalten",
+                       "Finde alle Dateien, die summary enthalten.", "Suche nach summary im Dateinamen",
+                       "Bitte suche unscharf nach summary", "Search for files containing summary",
+                       "Find all files that contain summary", "Find files with summary in the name",
+                       "Find all files containing summary in their names", "Suche Dateien, die im Namen summary enthalten",
+                       "Fuzzy search for summary", "Find *summary*", "Could you find summary?"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "summary", .partialName), phrase)
+        }
+        for phrase in ["Suche im Dateiinhalt nach summary", "Finde alle Dateien, die summary im Inhalt enthalten",
+                       "Suche Dateien, die im Inhalt summary enthalten", "Search file contents for summary",
+                       "Find summary in file contents", "Search for files whose contents contain summary"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "summary", .content), phrase)
+        }
+        for phrase in ["Suche nach Dateien, die „Quarter One“ enthalten, ohne Unterordner",
+                       "Find all files containing “Quarter One” in this folder only"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.quickFilter, "Quarter One", .partialName), phrase)
+        }
+        for phrase in ["Find the file named summary", "Suche die Datei summary", "Find “summary”"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .action(.search, "summary"), phrase)
+        }
+        XCTAssertEqual(CopilotParser.parse("Find summary.pdf"), .action(.search, "summary.pdf"))
+        for phrase in ["Suche unscharf nach „Quarter One“", "Fuzzy search for \"Quarter One\""] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "Quarter One", .partialName))
+        }
+    }
+
+    func test_FlexibleSearch_QuotedAndPlainPhrasesAreSuggestionsUnlessExplicitlyExact() {
+        for phrase in ["suche nach Meeting Summary", "suche nach „Meeting Summary“", "Find “Meeting Summary”",
+                       "Find files containing Meeting Summary", "Find files with Meeting Summary",
+                       "Suche Dateien mit Meeting Summary", "Suche nach Meeting Summary?",
+                       "Find all files that contain Meeting Summary?", "Fuzzy search for Meeting Summary"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "Meeting Summary", .partialName), phrase)
+        }
+        for phrase in ["suche Dateien mit summary", "find files with summary", "suche nach summary?",
+                       "suche unscharf nach allen Files die summary enthalten?", "suche in allen Dateien nach summary"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "summary", .partialName), phrase)
+        }
+        XCTAssertEqual(CopilotParser.parse("Find files with Meeting Summary in this folder only?"),
+                       .searchSuggestion(.quickFilter, "Meeting Summary", .partialName))
+        XCTAssertEqual(CopilotParser.parse("Suche im Inhalt nach Meeting Summary?"),
+                       .searchSuggestion(.search, "Meeting Summary", .content))
+        XCTAssertEqual(CopilotParser.parse("Find file “Meeting Summary”"), .action(.search, "Meeting Summary"))
+        XCTAssertEqual(CopilotParser.parse("Find “Meeting Summary.md”"), .action(.search, "Meeting Summary.md"))
+        XCTAssertEqual(CopilotParser.parse("Find Meeting Summary 2026"), .searchSuggestion(.search, "Meeting Summary 2026", .partialName))
+        for phrase in ["find files with", "find files containing one then move", "search for foo and delete",
+                       "suche nach foo und lösche sie", "find *.pdf?", "find a?b", "suche Dateien mit ../secret",
+                       "find files with text:secret", "suche nach den schönen Dateien von letzter Woche",
+                       "find files with one or two", "find all files larger than 10 MB", "could you find ../secret?",
+                       "could you find out ../secret?", "find files with foo delete them", "suche nach foo lösche sie"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .invalidSearch, phrase)
+        }
+    }
+
+    func test_SearchSuggestions_RejectUnsafeAndIncompleteTermsLocally() {
+        for phrase in ["Find files containing text:secret", "suche Dateien, die ../test enthalten",
+                       "Find files containing hello and copy them", "suche unscharf nach foo und lösche sie",
+                       "Find files containing *.pdf", "Find files containing foo\u{202E}bar",
+                       "Find files containing", "Suche unscharf nach", "Find files containing " + String(repeating: "x", count: 256)] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .invalidSearch, phrase)
+        }
+    }
+
+    func test_FlexibleSearch_PreservesPolitePatternsWithoutTreatingFiltersAsNames() {
+        XCTAssertEqual(CopilotParser.parse("Can you find *.pdf?"), .action(.search, "*.pdf"))
+        XCTAssertEqual(CopilotParser.parse("Could you find *summary*?"), .searchSuggestion(.search, "summary", .partialName))
+        for phrase in ["Find *.pdf?", "Can you find *.pdf??", "Could you find a?b?", "Find notes from last week",
+                       "Find photos larger than 10 MB", "Suche Fotos größer als 5 MB", "Suche Notizen vom letzten Monat"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .invalidSearch, phrase)
+        }
+    }
+
+    func test_IndirectQuestionsArticlesAndExtensionsDoNotBecomeLiteralPhrases() {
+        XCTAssertNil(CopilotParser.parse("Find out how sync works"))
+        XCTAssertNil(CopilotParser.parse("Find out which folder is largest?"))
+        XCTAssertEqual(CopilotParser.parse("Find out ../secret"), .invalidSearch)
+        for phrase in ["find the summary", "suche die summary", "suche nach der summary", "Suche Dateien mit dem Namen summary",
+                       "find files with name summary", "Find files with the name summary", "Finde Dateien mit Namen summary"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .searchSuggestion(.search, "summary", .partialName), phrase)
+        }
+        XCTAssertEqual(CopilotParser.parse("Finde heraus ../secret"), .invalidSearch)
+        XCTAssertEqual(CopilotParser.parse("Suche Dateien mit dem Namen Meeting Summary"),
+                       .searchSuggestion(.search, "Meeting Summary", .partialName))
+        for phrase in ["suche Dateien mit Endung pdf", "find files with extension pdf", "Find files with the extension .pdf"] {
+            XCTAssertEqual(CopilotParser.parse(phrase), .action(.search, "*.pdf"), phrase)
+        }
+        XCTAssertEqual(CopilotParser.parse("find files with extension pdf and delete"), .invalidSearch)
+    }
+
     func test_FileSearch_IncompleteCommandsAreNotLiteralNames() {
         for phrase in ["suche nach", "search for", "suche nach allen", "Bitte such nach ALLEN.",
                        "Please search FOR!", "suche nach allen im aktuellen Ordner", "search for all",
@@ -120,6 +209,65 @@ final class CopilotClientTests: XCTestCase {
         XCTAssertEqual(CopilotParser.parse("search for “for”"), .action(.search, "for"))
         XCTAssertEqual(CopilotParser.parse(#"suche nach "allen""#), .action(.search, "allen"))
         XCTAssertEqual(CopilotParser.parse("find all for files"), .action(.search, "*.for"))
+    }
+
+    func test_SearchZIP_OneLocalNameOrExtensionInBothLanguages() throws {
+        for text in ["suche nach Kanban und erstelle eine ZIP Datei", "Suche Kanban und erstelle daraus ein ZIP-Archiv.",
+                     "Bitte suche nach Kanban und packe sie in eine ZIP-Datei!", "Find Kanban and create a ZIP file",
+                     "Find files containing Kanban and zip them", "Can you search for Kanban and then make a zip?",
+                     "Suche nach „Kanban“ und erstelle eine ZIP-Datei", "Find “Kanban” and zip those files",
+                     "Suche nach Kanban und zip sie", "Find Kanban and zip them"] {
+            let request = try XCTUnwrap(CopilotParser.parse(text), text)
+            guard case .packSearch(let search) = request else { return XCTFail(text) }
+            XCTAssertEqual(search.term, "Kanban", text)
+            XCTAssertFalse(search.exact, text)
+            XCTAssertEqual(request.pendingLocalAction, .packZip)
+            XCTAssertFalse(request.canRefreshSearch)
+            XCTAssertNil(CopilotSuggestion(text))
+        }
+        XCTAssertEqual(CopilotParser.parse("Find *.html and zip them."), .packMask("*.html"))
+        XCTAssertEqual(CopilotParser.parse("Suche nach PDF-Dateien und erstelle eine ZIP-Datei"), .packMask("*.PDF"))
+        XCTAssertEqual(CopilotParser.parse("Find “Kanban and zip them”"), .searchSuggestion(.search, "Kanban and zip them", .partialName))
+        for text in ["Find file Kanban and zip them", "Suche nach Datei „Kanban“ und erstelle eine ZIP Datei"] {
+            guard case .packSearch(let search) = CopilotParser.parse(text) else { return XCTFail(text) }
+            XCTAssertTrue(search.exact)
+        }
+    }
+
+    func test_SearchZIP_ExplicitSelectionCannotBeReplacedByNameMatches() {
+        for text in ["Suche nach Kanban und packe die markierten Dateien in eine ZIP-Datei",
+                     "Suche nach Kanban und zip die ausgewählten Dateien", "Find Kanban and zip the selected files",
+                     "Find Kanban and compress marked files into a ZIP"] {
+            XCTAssertEqual(CopilotParser.parse(text), .invalidZIP, text)
+            XCTAssertNil(CopilotParser.parse(text)?.pendingLocalAction)
+        }
+    }
+
+    func test_SearchZIP_RejectsOtherScopesPathsAndCommandChains() {
+        for text in ["Find files containing Kanban in the file contents and zip them",
+                     "Suche nach Kanban mit Unterordnern und erstelle ein ZIP", "Find Kanban recursively and zip them",
+                     "Suche nach Kanban und lösche sie und erstelle eine ZIP Datei", "Find * and zip them",
+                     "Find ../Kanban and create a ZIP file", "Find text:Kanban and zip them", "Find all files and zip them",
+                     "Find *.png. and zip them", "Find Kanban? and zip them"] {
+            XCTAssertEqual(CopilotParser.parse(text), .invalidZIP, text)
+        }
+        for text in ["Find Kanban and zip them into /tmp/x.zip", "Find Kanban and zip them and delete them",
+                     "Suche nach Kanban und erstelle eine ZIP Datei ohne Kopien", "Suche nach Kanban und verschiebe sie"] {
+            XCTAssertNil(CopilotParser.parse(text)?.pendingLocalAction, text)
+        }
+    }
+
+    func test_SearchZIP_MarkedFilesAreNotExtensions() {
+        for text in ["zip die Dateien", "Zippe diese Dateien.", "Zip die markierten Dateien",
+                     "Zip die Dateien als ZIP", "zip the files", "zip them", "zip these files", "zip marked files", "zip those files"] {
+            XCTAssertEqual(CopilotParser.parse(text), .action(.packZip), text)
+        }
+        for word in ["die", "diese", "the", "these", "those"] {
+            XCTAssertEqual(CopilotParser.parse("zip *." + word), .packMask("*." + word))
+            XCTAssertEqual(CopilotParser.parse("zip all \(word) files"), .invalidZIP)
+            XCTAssertNotEqual(CopilotParser.parse("select \(word) files"), .action(.markMask, "*." + word))
+            XCTAssertNotEqual(CopilotParser.parse("select \(word) files and copy them"), .copyMask("*." + word, to: nil, markMatches: true))
+        }
     }
 
     func test_ZIPByPattern_RecognizesOneLocalPatternInBothLanguages() {
@@ -188,7 +336,8 @@ final class CopilotClientTests: XCTestCase {
         ]
         XCTAssertEqual(commands.count, 27)
         XCTAssertEqual(Set(commands.map(\.0)), Set(CopilotAction.modelActions))
-        XCTAssertEqual(Set(CopilotAction.allCases).subtracting(CopilotAction.modelActions), [.openFolder])
+        XCTAssertEqual(Set(CopilotAction.allCases).subtracting(CopilotAction.modelActions),
+                       [.openFolder, .viewFile, .editFile, .renameFile, .switchPanel])
         for name in ["", "Versuch", "/Users", "~/Downloads"] {
             XCTAssertThrowsError(try CopilotClient.parse(#"{"action":"openFolder","argument":"\#(name)","message":""}"#))
         }

@@ -514,6 +514,7 @@ final class FileOperationService {
     /// - Parameters:
     ///   - item: The panel item to copy.
     ///   - destination: The full destination path, including the file name.
+    ///   - approval: Recheck a previously approved source before and during the transfer.
     ///   - progress: Optional progress callback with byte progress.
     ///   - conflictResolver: Optional UI hook for name conflicts; `nil` renames non-destructively.
     /// - Returns: `1` if the item was copied, `0` if it was skipped.
@@ -526,12 +527,13 @@ final class FileOperationService {
     func copy(
         item: FileItem,
         toExactDestination destination: URL,
+        approval: TransferSource.Approval? = nil,
         progress: ProgressCallback? = nil,
         conflictResolver: ConflictResolver? = nil
     ) async throws -> Int {
         try requireLocalDestination(destination)
         return try await runCopyLoop(
-            sources: [TransferSource(item)],
+            sources: [TransferSource(item, approval: approval)],
             destinationFor: { _, _ in destination },
             preflight: { src in
                 guard src.standardizedFileURL != destination.standardizedFileURL else {
@@ -600,6 +602,7 @@ final class FileOperationService {
     /// - Parameters:
     ///   - item: The panel item to move.
     ///   - destination: The full destination path, including the file name.
+    ///   - approval: Recheck a previously approved source before and during the transfer.
     ///   - progress: Optional progress callback (item count only, no byte progress).
     ///   - conflictResolver: Optional UI hook for name conflicts; `nil` renames non-destructively.
     /// - Returns: `1` if the item was moved; `0` if it was skipped (Skip, or the
@@ -617,6 +620,7 @@ final class FileOperationService {
     func move(
         item: FileItem,
         toExactDestination destination: URL,
+        approval: TransferSource.Approval? = nil,
         progress: ProgressCallback? = nil,
         conflictResolver: ConflictResolver? = nil
     ) async throws -> Int {
@@ -626,7 +630,7 @@ final class FileOperationService {
             throw FileOperationError(message: String(localized: "Source and destination are identical"))
         }
         let storedNames = StoredNameCache(listing: storedNameListing)
-        let expected = TransferSource(item)
+        let expected = TransferSource(item, approval: approval)
         try rejectUnicodeTwin(of: item.url, names: storedNames)
         await progress?(OperationProgress(
             currentItem: 1, totalItems: 1, itemName: item.name, bytesDone: 0, bytesTotal: nil))
@@ -639,7 +643,7 @@ final class FileOperationService {
         }
     }
 
-    /// The move behind ``move(item:toExactDestination:progress:conflictResolver:)``, after its entry checks.
+    /// The move behind ``move(item:toExactDestination:approval:progress:conflictResolver:)``, after its entry checks.
     private func moveToExactDestination(
         _ item: TransferSource, _ destination: URL, names: StoredNameCache, conflictResolver: ConflictResolver?
     ) async throws -> Int {

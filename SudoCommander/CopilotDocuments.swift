@@ -11,11 +11,12 @@ final class CopilotDocuments: ObservableObject {
     @Published private(set) var unsupportedCount = 0
     @Published private(set) var readCount = 0
     @Published var selectedFiles = Set<Int>() {
-        didSet { if oldValue != selectedFiles { invalidateApproval() } }
+        didSet { if oldValue != selectedFiles { invalidateRead() } }
     }
     @Published var ocr = false {
-        didSet { if oldValue != ocr { invalidateApproval() } }
+        didSet { if oldValue != ocr { invalidateRead() } }
     }
+    @Published private var skippedPagesWithoutOCR = false
     @Published private(set) var sources: [CopilotDocumentSource] = []
     @Published private(set) var warnings: [String] = []
     @Published private var edits: [Int: String] = [:]
@@ -23,7 +24,7 @@ final class CopilotDocuments: ObservableObject {
         didSet { if oldValue != selectedSources { invalidateApproval() } }
     }
     @Published private(set) var reports: [CopilotDocumentReport] = []
-    @Published var reportIndex = 0 {
+    @Published private var reportIndex = 0 {
         didSet { if oldValue != reportIndex { invalidateApproval() } }
     }
     @Published private var approval: CopilotDocumentRequest?
@@ -49,55 +50,71 @@ final class CopilotDocuments: ObservableObject {
         unsupportedCount = 0
         oversizedCount = 0
         selectedFiles = []
-        readCount = 0
         ocr = false
         reports = []
         reportIndex = 0
     }
 
     private func clearExcerpts() {
-        invalidateApproval()
+        invalidateRead()
         selectedSources = []
         sources = []
         originals = [:]
         edits = [:]
-        warnings = []
         isFollowUp = false
     }
 
-    func prepare(_ inventory: CopilotInventory) {
+    private func invalidateRead() {
+        invalidateApproval()
+        readCount = 0
+        warnings = []
+        skippedPagesWithoutOCR = false
+        if let analysis, analysis.stage == .files, !analysis.needsDocumentRefresh { analysis.notice = "" }
+    }
+
+    func prepare(_ inventory: CopilotInventory, preselect: Bool = true) {
         reset()
         let candidates = inventory.entries.filter { !$0.isDirectory }
         let supported = candidates.filter(CopilotDocumentReader.supports)
         files = supported.filter { $0.size >= 0 && $0.size <= 32 * 1_024 * 1_024 }
         unsupportedCount = candidates.count - supported.count
         oversizedCount = supported.count - files.count
-        if files.count <= 16 { selectedFiles = Set(files.map(\.id)) }
+        if preselect && files.count <= 16 { selectedFiles = Set(files.map(\.id)) }
     }
 
     var canRead: Bool {
-        analysis?.stage == .files && analysis?.busy == false && (1...16).contains(selectedFiles.count)
-            && selectedFiles.isSubset(of: files.map(\.id))
+        guard let analysis, analysis.stage == .files, !analysis.busy, !analysis.needsDocumentRefresh else { return false }
+        return (1...16).contains(selectedFiles.count) && selectedFiles.isSubset(of: files.map(\.id))
+    }
+
+    var canRetryWithOCR: Bool { skippedPagesWithoutOCR && !ocr && canRead }
+    var omittedScans: Bool { skippedPagesWithoutOCR && !ocr && !sources.isEmpty && !isFollowUp }
+
+    func retryWithOCR() {
+        guard canRetryWithOCR else { return }
+        ocr = true
+        read()
     }
 
     func read() {
         guard canRead, let analysis, let inventory = analysis.inventory else { return }
         let selected = files.filter { selectedFiles.contains($0.id) }
         let recognize = ocr
-        readCount = 0
-        warnings = []
+        invalidateRead()
         if analysis.question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            analysis.question = String(localized: "Summarize each course separately with its audience, learning objectives and references.")
+            analysis.question = String(localized: "Summarize each document separately and cite the relevant excerpts.")
         }
         let stamp = revision
-        analysis.start { [self] state in
-            try await state.revalidate(inventory)
+        analysis.startDocumentRead(inventory) { [self] state in
+            try Task.checkCancellation()
+            guard stamp == revision else { throw CopilotDocumentError.approval }
             let result = try await collect(selected, recognize: recognize, stamp: stamp)
-            try state.checkContext()
+            try await state.finishDocumentRead(inventory)
             guard stamp == revision else { throw CopilotDocumentError.approval }
             warnings = result.notices
+            skippedPagesWithoutOCR = result.skippedPagesWithoutOCR
             guard !result.passages.isEmpty else {
-                state.notice = CopilotDocumentError.noContent.localizedDescription
+                if warnings.isEmpty { state.notice = CopilotDocumentError.noContent.localizedDescription }
                 return
             }
             install(result.passages)
@@ -105,11 +122,15 @@ final class CopilotDocuments: ObservableObject {
         }
     }
 
-    private func collect(_ selected: [CopilotInventoryEntry], recognize: Bool, stamp: UUID) async throws
-    -> (passages: [CopilotDocumentSource], notices: [String]) {
-        let names = Dictionary(grouping: selected) { $0.url.lastPathComponent.lowercased() }
+    private struct ReadSelection {
         var passages: [CopilotDocumentSource] = []
         var notices: [String] = []
+        var skippedPagesWithoutOCR = false
+    }
+
+    private func collect(_ selected: [CopilotInventoryEntry], recognize: Bool, stamp: UUID) async throws -> ReadSelection {
+        let names = Dictionary(grouping: selected) { $0.url.lastPathComponent.lowercased() }
+        var result = ReadSelection()
         for entry in selected {
             try Task.checkCancellation()
             guard stamp == revision else { throw CopilotDocumentError.approval }
@@ -118,21 +139,23 @@ final class CopilotDocuments: ObservableObject {
             do {
                 let output = try await CopilotDocumentReader.read(entry, ocr: recognize)
                 for part in output.passages {
-                    passages.append(.init(id: passages.count + 1, fileID: entry.id, name: name,
-                                          location: prefix + part.location, text: part.text))
+                    result.passages.append(.init(id: result.passages.count + 1, fileID: entry.id, name: name,
+                                                 location: prefix + part.location, text: part.text))
                 }
-                notices += output.warnings.map { "\(prefix)\(name) · \($0)" }
+                result.notices += output.warnings.map { "\(prefix)\(name) · \($0)" }
+                if output.skippedPagesWithoutOCR { result.skippedPagesWithoutOCR = true }
             } catch let error as CopilotAnalysisError {
                 throw error
             } catch {
                 try Task.checkCancellation()
                 let reason = (error as? LocalizedError)?.errorDescription ?? CopilotDocumentError.noContent.localizedDescription
-                notices.append("\(prefix)\(name) · \(reason)")
+                result.notices.append("\(prefix)\(name) · \(reason)")
             }
             try Task.checkCancellation()
+            guard stamp == revision else { throw CopilotDocumentError.approval }
             readCount += 1
         }
-        return (passages, notices)
+        return result
     }
 
     private func install(_ list: [CopilotDocumentSource]) {
@@ -145,7 +168,9 @@ final class CopilotDocuments: ObservableObject {
 
     func backToFiles() {
         guard let analysis, !analysis.busy, analysis.stage == .excerpts else { return }
+        let offerOCR = omittedScans
         clearExcerpts()
+        skippedPagesWithoutOCR = offerOCR
         analysis.notice = ""
         analysis.stage = .files
     }
@@ -234,7 +259,7 @@ extension CopilotDocuments {
     }
 
     var canApprove: Bool {
-        guard let analysis, !analysis.busy, analysis.stage == .excerpts, analysis.canSend,
+        guard let analysis, !analysis.busy, !analysis.needsDocumentRefresh, analysis.stage == .excerpts, analysis.canSend,
               !analysis.question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               analysis.question.count <= 4000, analysis.question.utf8.count <= 16_000,
               analysis.boundRecipient == analysis.session?.analysisRecipient else { return false }
@@ -277,6 +302,12 @@ extension CopilotDocuments {
     }
 
     var current: CopilotDocumentReport? { reports.indices.contains(reportIndex) ? reports[reportIndex] : nil }
+
+    func selectReport(id: UUID) {
+        guard let analysis, !analysis.busy, analysis.stage == .results,
+              let index = reports.firstIndex(where: { $0.id == id }) else { return }
+        reportIndex = index
+    }
 
     func followUp() {
         guard let analysis, !analysis.busy, analysis.stage == .results, let current else { return }

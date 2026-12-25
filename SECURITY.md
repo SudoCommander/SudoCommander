@@ -56,11 +56,12 @@ check and file server connections unchanged.
 
 ### Accounts and keys
 
-- **ChatGPT.** Reopening the sidebar with ChatGPT selected leaves your
-  saved account unloaded. Local commands work without reading that
-  account. **Load ChatGPT Account** reads it from Keychain and keeps the
-  draft on your Mac. Sending the draft takes another action. Switching
-  to ChatGPT from another provider also loads the account. Signing in
+- **ChatGPT.** Reopening the sidebar with ChatGPT selected restores the
+  saved account and cached models from Keychain and local settings.
+  Opening the sidebar sends no question and starts no sign-in. Choose
+  **Offline** before closing it to skip account loading next time.
+  If you deny access, local commands still work. **Load ChatGPT Account**
+  retries the read. Sending a draft takes a separate action. Signing in
   or switching accounts can clear a draft.
 - **API key.** Choose a trusted HTTPS base URL. Each saved key belongs to
   one provider and base URL. Treat a custom endpoint as a recipient of
@@ -94,7 +95,8 @@ SudoCommander adds from your workspace.
 | Action | Data sent |
 |---|---|
 | Recognized local command, local folder summary or local document preview | No model request. |
-| Ordinary question | Your text, active side, mark count and available actions. No automatic attachment of paths, names, contents or earlier messages. |
+| Ordinary question | Your text and language. With two verified local panels, the active side, mark count, available actions and up to three recent plain exchanges with the same model can be included. Earlier messages may contain names you typed. Copilot keeps cursor details, file listings and local operation results on your Mac. |
+| Ask Model for advice on a local command | Your text and language. No panel information. A reply can offer search text for review. It cannot perform an action or request a folder list. |
 | Send a folder list | Your question, relative names, numeric IDs, sides, types, sizes, modification times, scope, recursion and omission details. The list excludes absolute roots and file contents. |
 | Send document excerpts | Your question and checked passages, including their numbers, filenames, locations and reviewed text. A follow-up sends the newly approved set. Earlier questions and replies are omitted. |
 
@@ -103,6 +105,14 @@ notes and excerpts can also disclose private data. Check the recipient
 and remove sensitive material first. Cancellation cannot recall data
 already delivered. Document requests set `store=false`. A provider
 may still retain data under its own policies.
+
+**Suggestions.** You can review a search before running it. Quoted
+searches in a text reply must use a term from your question. A single
+filename in a reply can also become a local rename offer. Check both
+names before clicking. Other file actions require a structured response.
+SudoCommander resolves the file and destination on your Mac and checks
+the panel state again. A model suggestion always needs a separate click,
+even in Direct mode.
 
 **Folder lists.** By default, review the list and choose **Send List Once**.
 A whole-folder scan can include names hidden by a pane's quick filter.
@@ -118,8 +128,9 @@ model. To revoke it, set **Default Scope** to **Ask Every Time** under
 **Copilot Settings → Folder Analysis**. **Analyze Folder…** and a model's
 request for more context always lead to review.
 
-**Documents.** The file list checks metadata. **Read Selection Locally**
-reads files and can perform local OCR on PDF pages. Visible redactions,
+**Documents.** The file list checks metadata. **Preview Text Locally**
+reads selected files and can perform local OCR on PDF pages. **Try Local
+OCR** repeats the local read with text recognition. Visible redactions,
 hidden styles and number formatting may conceal readable text or raw
 values. Review the excerpts and sources. Every submission needs fresh
 approval and **Send Excerpts and Question**, even with Direct mode or a
@@ -135,11 +146,18 @@ appendix. Use a private local folder for reports.
 
 **Direct mode** starts off and persists across providers. When enabled,
 **Copy Now** copies the marked items in the displayed direction.
+Without marks it uses the regular file under the blue cursor.
 Submitting a recognized local copy or ZIP command can start work
 immediately. A move starts when you approve its preview, without a second
 dialog. Copy conflicts still require a decision. A direct ZIP stops at a name conflict.
 Folder creation and pattern selection can use inline fields. Bulk rename
 and synchronization have separate dialogs.
+
+For a single rename or a copy with a new name, submitting the displayed
+preview authorizes the operation in either mode. A typed destination must
+be a single visible filename and preserve the extension. An occupied name
+blocks the operation. File references such as “the copy” are resolved
+against the last local result. Check both the side and filename.
 
 A model can return misleading text. A suggestion must pass local checks
 and requires your confirmation, even in Direct mode. Model replies cannot

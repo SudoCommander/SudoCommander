@@ -327,8 +327,15 @@ final class LocalizationCatalogTests: XCTestCase {
             let role = item.accessibilityRole?()
             let label = item.accessibilityLabel?()
             if role == .button, let label { labels.append(label) }
-            // The native menu button exposes its name as AXTitle, not AXDescription.
-            if role == .menuButton, let title = item.accessibilityTitle?() { menuTitles.append(title) }
+            // AXTitle can be an attributed string on SwiftUI menus and
+            // plain text on AppKit buttons. Inspect it before bridging to String.
+            if role == .menuButton, let menu = element as? NSObject {
+                let selector = #selector(NSAccessibilityProtocol.accessibilityTitle)
+                if menu.responds(to: selector), let title = menu.perform(selector)?.takeUnretainedValue(),
+                   let text = (title as? NSAttributedString)?.string ?? (title as? String) {
+                    menuTitles.append(text)
+                }
+            }
             if role == .image, let name = item.accessibilityIdentifier?() { images.append(name) }
             if role == .staticText, let textHelp, let help = item.accessibilityHelp?() { textHelp(help) }
             if role == .staticText, let staticText, let value: String = item.accessibilityValue?() {

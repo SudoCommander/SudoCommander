@@ -61,7 +61,7 @@ Despite its name, SudoCommander never asks for root privileges. It works with
 exactly the file access of your user account — see
 [Security and privacy](#security-and-privacy).
 
-> **0.10.2 beta** · Try new workflows on copies of your files first.
+> **0.10.4 beta** · Try new workflows on copies of your files first.
 > A transfer can stop for an individual file if its source changes.
 > Check the reported results before retrying.
 > Read the [data safety notes](ISSUES.md#data-safety) before you start.
@@ -204,12 +204,12 @@ by pattern. `*` inverts the selection of files.
 
 ## Installation
 
-**[Download SudoCommander 0.10.2 beta](https://github.com/SudoCommander/SudoCommander/releases/download/v0.10.2/SudoCommander.dmg)**
+**[Download SudoCommander 0.10.4 beta](https://github.com/SudoCommander/SudoCommander/releases/download/v0.10.4/SudoCommander.dmg)**
 for Apple Silicon Macs running macOS 14 Sonoma or later. Both the app and
 the disk image carry a Developer ID signature and an Apple notarization ticket.
 
 1. Compare the download's SHA-256 checksum with the
-   [release notes](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.2).
+   [release notes](https://github.com/SudoCommander/SudoCommander/releases/tag/v0.10.4).
 2. Open `SudoCommander.dmg`, drag **SudoCommander** to **Applications**
    and eject the disk image.
 3. Open the app from **Applications**. If macOS blocks it, leave your
@@ -234,13 +234,20 @@ in the main prompt.
 | `Select chapter 6` | Select a visible file such as `Chapter_06.md`. Choose one if several match. |
 | `Open folder Workshop` | Open the named folder in the active pane. |
 | `Find file Agenda.pdf` | Search the active folder and its subfolders by filename. |
+| `Copy the file as Agenda.pdf` | Copy the current PDF to the other pane under the new name. The original stays in place. |
+| `Rename the copy to Minutes.pdf` | Review the new name for the copy you just made, even if the source pane is still active. |
 | `Select all PDF files and copy them` | Copy matching visible files to the other pane in one request. |
 | `Zip all PNG files` | Pack the matching visible files into one archive in the opposite folder. |
+
+For one file, place the blue cursor on its row. Orange marks take
+priority. Press `Space` to mark several items. Press `Tab` in the Copilot
+input to switch panes and keep your draft.
 
 With **Direct mode** enabled, submitting a local copy or ZIP command can
 start work immediately. Approving a move preview starts the move without a
 second dialog. Check the direction first. Copy conflicts, model suggestions
-and multi-step plans still need a decision.
+and multi-step plans still need a decision. A copy with a new name or
+a single rename always shows the names for approval.
 
 **Before connecting a model**, read [Copilot and privacy](SECURITY.md#copilot-and-privacy).
 With a provider selected, an unrecognized command can become a question

@@ -106,8 +106,7 @@ final class CopilotDocumentReaderTests: XCTestCase {
         } catch is CancellationError { }
     }
 
-    func test_LocalVisionReadsAnImageOnlyPDF() async throws {
-        let url = root.appendingPathComponent("Raster.pdf", isDirectory: false)
+    static func writeImageOnlyPDF(to url: URL) throws {
         var box = CGRect(x: 0, y: 0, width: 900, height: 350)
         let bitmap = try XCTUnwrap(CGContext(data: nil, width: 900, height: 350, bitsPerComponent: 8,
                                              bytesPerRow: 3600, space: CGColorSpaceCreateDeviceRGB(),
@@ -124,10 +123,78 @@ final class CopilotDocumentReaderTests: XCTestCase {
         context.draw(try XCTUnwrap(bitmap.makeImage()), in: box)
         context.endPDFPage()
         context.closePDF()
+    }
+
+    func test_PDFFormatOnlyText_OffersOCRAndReadsOnlyOnRequest() throws {
+        for code in ["200C", "200D", "FEFF", "FFFD", "0041"] {
+            let input = mappedPDF(code)
+            let initial = CopilotReadBuffer()
+            try CopilotPDFReader.read(input, ocr: false, into: initial) { _ in
+                XCTFail("No OCR without consent")
+                return ""
+            }
+            let ordinary = code == "0041"
+            XCTAssertEqual(initial.result().skippedPagesWithoutOCR, !ordinary, code)
+            let output = CopilotReadBuffer()
+            var calls = 0
+            try CopilotPDFReader.read(input, ocr: true, into: output) { _ in calls += 1; return "Recognized" }
+            XCTAssertEqual(calls, ordinary ? 0 : 1, code)
+            XCTAssertEqual(output.result().passages.map(\.text), [ordinary ? "A" : "Recognized"], code)
+        }
+    }
+
+    /// The page draws a visible A. Its text mapping can contain just an invisible format character.
+    private func mappedPDF(_ code: String) -> Data {
+        func stream(_ body: String) -> String {
+            "<< /Length \(body.utf8.count) >>\nstream\n\(body)\nendstream"
+        }
+        let table = """
+        /CIDInit /ProcSet findresource begin
+        12 dict begin
+        begincmap
+        /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+        /CMapName /Adobe-Test-UCS def
+        /CMapType 2 def
+        1 begincodespacerange
+        <00> <FF>
+        endcodespacerange
+        1 beginbfchar
+        <41> <\(code)>
+        endbfchar
+        endcmap
+        CMapName currentdict /CMap defineresource pop
+        end
+        end
+        """
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 360 240]"
+                + " /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>",
+            stream("BT /F1 32 Tf 50 120 Td (A) Tj ET"),
+            stream(table)
+        ]
+        var pdf = "%PDF-1.6\n"
+        var refs = "0000000000 65535 f \n"
+        for (index, body) in objects.enumerated() {
+            refs += String(format: "%010d 00000 n \n", pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(body)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 7\n\(refs)trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
+    }
+
+    func test_LocalVisionReadsAnImageOnlyPDF() async throws {
+        let url = root.appendingPathComponent("Raster.pdf", isDirectory: false)
+        try Self.writeImageOnlyPDF(to: url)
         let item = try entry(url)
         let without = try await CopilotDocumentReader.read(item, ocr: false)
         XCTAssertTrue(without.passages.isEmpty)
+        XCTAssertTrue(without.skippedPagesWithoutOCR)
         let result = try await CopilotDocumentReader.read(item, ocr: true)
+        XCTAssertFalse(result.skippedPagesWithoutOCR)
         XCTAssertTrue(result.passages.first?.text.contains("Dokument 2026") == true, "\(result)")
     }
 
@@ -175,6 +242,9 @@ final class CopilotDocumentReaderTests: XCTestCase {
             page.addAnnotation(cover)
         }
         let bytes = try XCTUnwrap(document.dataRepresentation())
+        let skipped = CopilotReadBuffer()
+        try CopilotPDFReader.read(bytes, ocr: false, into: skipped)
+        XCTAssertFalse(skipped.result().skippedPagesWithoutOCR)
         let output = CopilotReadBuffer()
         try CopilotPDFReader.read(bytes, ocr: true, into: output) { _ in
             XCTFail("OCR must not inspect content below a cover")

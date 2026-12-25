@@ -3,6 +3,39 @@ import SwiftUI
 import XCTest
 @testable import SudoCommander
 
+/// Keep synthetic keys inside an unshown test window. Only successful
+/// shortcuts go through NSApp. Unhandled keys are checked at the monitor.
+private final class PanelShortcutWindow: NSWindow {
+    var active = true
+    override var isKeyWindow: Bool { active }
+    var testSheet: NSWindow?
+    override var attachedSheet: NSWindow? { testSheet ?? super.attachedSheet }
+
+    static func fixture() -> PanelShortcutWindow {
+        let window = PanelShortcutWindow(contentRect: .init(x: 0, y: 0, width: 1360, height: 640),
+                                         styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    func tab(_ modifiers: NSEvent.ModifierFlags = [], repeating: Bool = false) throws -> NSEvent {
+        let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers,
+                                                   timestamp: 0, windowNumber: windowNumber, context: nil,
+                                                   characters: "\t", charactersIgnoringModifiers: "\t",
+                                                   isARepeat: repeating, keyCode: 48))
+        XCTAssertTrue(event.window === self)
+        return event
+    }
+
+    func pressTab(_ modifiers: NSEvent.ModifierFlags = [], repeating: Bool = false) throws {
+        NSApp.sendEvent(try tab(modifiers, repeating: repeating))
+    }
+}
+
+private final class PanelShortcutControl: NSView {
+    override var acceptsFirstResponder: Bool { true }
+}
+
 /// Text input and the built-in editor: the literal field editor,
 /// read-only files and the keystroke cost of the dirty check.
 /// Also the menu bar: the file commands sit in the File menu, and macOS's
@@ -24,6 +57,114 @@ final class TextInputAndEditorTests: XCTestCase {
     }
 
     #if DEBUG
+    func test_Tab_FromAnotherControlSwitchesPanelsBeforeFocusTraversal() throws {
+        let model = try editorModel(in: fixture())
+        model.activate(.left)
+        let window = PanelShortcutWindow.fixture()
+        defer { window.close() }
+        let catcher = KeyCatcherView()
+        catcher.onKey = { model.handleKey($0) }
+        window.contentView?.addSubview(catcher)
+        let control = PanelShortcutControl()
+        window.contentView?.addSubview(control)
+        XCTAssertTrue(window.makeFirstResponder(control))
+        try window.pressTab()
+        XCTAssertEqual(model.activeSide, .right)
+        XCTAssertTrue(window.firstResponder === catcher)
+        try window.pressTab(repeating: true)
+        XCTAssertEqual(model.activeSide, .right)
+        try window.pressTab()
+        XCTAssertEqual(model.activeSide, .left)
+    }
+
+    func test_Tab_CopilotSwitchesOnceWithoutChangingTheDraft() throws {
+        let window = PanelShortcutWindow.fixture()
+        defer { window.close() }
+        let catcher = KeyCatcherView()
+        catcher.onKey = { _ in XCTFail("The editor owns this key"); return false }
+        window.contentView?.addSubview(catcher)
+        let editor = CopilotTextView()
+        editor.string = "Draft"
+        var switches = 0
+        editor.switchPanel = { switches += 1 }
+        window.contentView?.addSubview(editor)
+        XCTAssertTrue(window.makeFirstResponder(editor))
+        try window.pressTab()
+        XCTAssertEqual(switches, 1)
+        try window.pressTab(repeating: true)
+        XCTAssertEqual(switches, 1)
+        try window.pressTab(.shift)
+        XCTAssertEqual(switches, 2)
+        XCTAssertEqual(editor.string, "Draft")
+        for flags in [NSEvent.ModifierFlags.option, .command, .control] {
+            XCTAssertFalse(catcher.interceptKey(try window.tab(flags)))
+        }
+        editor.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0),
+                             replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertTrue(editor.hasMarkedText())
+        XCTAssertFalse(catcher.interceptKey(try window.tab()))
+        XCTAssertFalse(catcher.interceptKey(try window.tab(.shift)))
+        XCTAssertEqual(switches, 2)
+        XCTAssertTrue(editor.hasMarkedText())
+        editor.unmarkText()
+    }
+
+    func test_Tab_TextFieldsSheetsAndModifiedKeysKeepTheirOwnNavigation() throws {
+        let window = PanelShortcutWindow.fixture()
+        defer { window.close() }
+        let catcher = KeyCatcherView()
+        catcher.onKey = { _ in XCTFail("This key belongs to AppKit"); return false }
+        window.contentView?.addSubview(catcher)
+        XCTAssertTrue(window.makeFirstResponder(catcher))
+        for flags in [NSEvent.ModifierFlags.shift, .option, .command, .control] {
+            XCTAssertFalse(catcher.interceptKey(try window.tab(flags)))
+        }
+        window.active = false
+        XCTAssertFalse(catcher.interceptKey(try window.tab()))
+        window.active = true
+        window.testSheet = NSWindow()
+        XCTAssertFalse(catcher.interceptKey(try window.tab()))
+        window.testSheet = nil
+        let field = NSTextField(frame: .init(x: 10, y: 40, width: 300, height: 24))
+        window.contentView?.addSubview(field)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        XCTAssertTrue(window.firstResponder is NSTextView)
+        XCTAssertFalse(catcher.interceptKey(try window.tab()))
+        XCTAssertTrue(window.firstResponder is NSTextView)
+    }
+
+    func test_Tab_CopilotReturnsKeyboardFocusToTheOppositePanel() async throws {
+        let model = try editorModel(in: fixture())
+        model.activate(.left)
+        let suite = "tab-tests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = CopilotSession(defaults: defaults, keys: CopilotKeys(inMemory: true))
+        let host = NSHostingView(rootView: ContentView().environmentObject(model).environmentObject(session))
+        let window = PanelShortcutWindow.fixture()
+        window.contentView = host
+        defer { session.toggle(model); window.close() }
+        session.toggle(model)
+        session.dismissWelcome()
+        session.draft = "A draft to keep"
+        func editor(in view: NSView) -> CopilotTextView? {
+            if let text = view as? CopilotTextView { return text }
+            return view.subviews.lazy.compactMap(editor).first
+        }
+        let ready = await waitForEditor(host) { editor(in: host)?.string == session.draft && !session.busy }
+        XCTAssertTrue(ready)
+        let input = try XCTUnwrap(editor(in: host))
+        XCTAssertTrue(window.makeFirstResponder(input))
+        XCTAssertFalse(input.hasMarkedText())
+        try window.pressTab()
+        XCTAssertEqual(model.activeSide, .right)
+        let returned = await waitForEditor(host) { window.firstResponder is KeyCatcherView }
+        XCTAssertTrue(returned)
+        try window.pressTab()
+        XCTAssertEqual(model.activeSide, .left)
+        XCTAssertEqual(session.draft, "A draft to keep")
+    }
+
     func test_EditorSave_StatusTracksEditsAfterSaving() async throws {
         let root = try fixture()
         let file = root.appendingPathComponent("status.txt")

@@ -61,6 +61,7 @@ final class CopilotDocumentViewTests: XCTestCase {
         try Data(original.utf8).write(to: file)
         try Data("Thema,Termin".utf8).write(to: source.appendingPathComponent("Termine.csv", isDirectory: false))
         try Data().write(to: source.appendingPathComponent("Bild.png", isDirectory: false))
+        try CopilotDocumentReaderTests.writeImageOnlyPDF(to: source.appendingPathComponent("Scan.pdf"))
         let tabs = PanelTabsPersistence(defaults: defaults)
         let left = PanelViewModel(side: .left, fallbackURL: source, showHidden: false, persistence: tabs)
         let right = PanelViewModel(side: .right, fallbackURL: archive, showHidden: false, persistence: tabs)
@@ -87,12 +88,19 @@ final class CopilotDocumentViewTests: XCTestCase {
         try await waitFor { !analysis.busy }
         XCTAssertEqual(analysis.stage, .files, analysis.notice)
         XCTAssertTrue(documents.sources.isEmpty)
-        XCTAssertEqual(documents.files.count, 2)
+        XCTAssertEqual(documents.files.count, 3)
         XCTAssertEqual(documents.unsupportedCount, 1)
         XCTAssertFalse(documents.ocr)
         try await checkSheet(analysis, name: "files")
+        let scan = try XCTUnwrap(documents.files.first { $0.relativePath == "Scan.pdf" })
+        documents.selectedFiles = [scan.id]
+        documents.read()
+        try await waitFor { !analysis.busy }
+        XCTAssertEqual(analysis.stage, .files, analysis.notice)
+        XCTAssertTrue(documents.canRetryWithOCR)
+        try await checkSheet(analysis, name: "ocr")
         let chosen = try XCTUnwrap(documents.files.first { $0.relativePath == "Grundkurs.txt" })
-        documents.selectedFiles = [chosen.id]
+        try checkPendingWarnings(analysis, selecting: chosen.id)
         documents.read()
         try await waitFor { !analysis.busy }
         XCTAssertEqual(analysis.stage, .excerpts, analysis.notice)
@@ -100,7 +108,32 @@ final class CopilotDocumentViewTests: XCTestCase {
         XCTAssertEqual(before, 0)
         try await checkReview(analysis, service: service)
         XCTAssertEqual(try Data(contentsOf: file), Data(original.utf8))
+        let currentID = try XCTUnwrap(documents.current?.id)
+        let results = CopilotDocumentResults(documents: documents)
+        let pending = results.reportChoices(selectedID: currentID)
         analysis.cancel()
+        XCTAssertTrue(documents.reports.isEmpty)
+        XCTAssertGreaterThan(layoutHeight(pending), layoutHeight(results.reportChoices(selectedID: currentID)))
+    }
+
+    private func checkPendingWarnings(_ analysis: CopilotAnalysis, selecting id: Int) throws {
+        let documents = analysis.documents
+        let inventory = try XCTUnwrap(analysis.inventory)
+        XCTAssertEqual(documents.warnings.count, 1)
+        XCTAssertFalse(analysis.needsDocumentRefresh)
+        // SwiftUI can still lay out the previous rows after a selection change clears the warnings.
+        let files = CopilotDocumentFiles(analysis: analysis, inventory: inventory, documents: documents)
+        let pending = files.warningList
+        documents.selectedFiles = [id]
+        XCTAssertTrue(documents.warnings.isEmpty)
+        XCTAssertGreaterThan(layoutHeight(pending), layoutHeight(files.warningList))
+    }
+
+    private func layoutHeight(_ rows: some View) -> CGFloat {
+        let host = NSHostingView(rootView: rows)
+        host.setFrameSize(NSSize(width: 900, height: 540))
+        host.layoutSubtreeIfNeeded()
+        return host.fittingSize.height
     }
 
     private func checkReview(_ analysis: CopilotAnalysis, service: DocumentViewService) async throws {
@@ -172,6 +205,14 @@ final class CopilotDocumentViewTests: XCTestCase {
         for scroll in scrolls {
             let frame = host.convert(scroll.bounds, from: scroll)
             XCTAssertTrue(host.bounds.insetBy(dx: -1, dy: -1).contains(frame), "\(name) \(frame)")
+        }
+        if ["scope", "files", "ocr"].contains(name), let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            let capture = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+            capture.name = "Documents-\(name).png"
+            capture.lifetime = .keepAlways
+            add(capture)
         }
         if let edit {
             let editor = try XCTUnwrap(descendants(CopilotExcerptTextView.self, in: host).first)
